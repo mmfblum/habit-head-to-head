@@ -262,7 +262,7 @@ export function useUserPrimaryLeague() {
     staleTime: Infinity,
   });
 
-  const { data: memberships = [], isLoading: membershipsLoading } = useQuery({
+  const { data: memberships = [], isLoading: membershipsLoading, error: membershipError, refetch: refetchMemberships } = useQuery({
     queryKey: ['user-league-memberships', user?.id],
     queryFn: async (): Promise<UserLeagueMembership[]> => {
       if (!user) return [];
@@ -297,6 +297,11 @@ export function useUserPrimaryLeague() {
   return {
     ...leagueDetails,
     isLoading: membershipsLoading || leagueDetails.isLoading,
+    error: membershipError || leagueDetails.error,
+    refetch: async () => {
+      await refetchMemberships();
+      if (selectedLeagueId) await leagueDetails.refetch();
+    },
     leagueId: selectedLeagueId,
     memberships,
     selectLeague,

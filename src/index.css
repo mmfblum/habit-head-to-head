@@ -7,7 +7,57 @@
 /* Fantasy Productivity - Sports-Inspired Design System */
 
 @layer base {
-  :root {
+  :root, .light {
+    color-scheme: light;
+    --background: 213 19% 87%;
+    --foreground: 222 37% 15%;
+    --card: 210 20% 94%;
+    --card-foreground: 222 37% 15%;
+    --popover: 210 20% 95%;
+    --popover-foreground: 222 37% 15%;
+    --primary: 158 72% 28%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 72% 43%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 214 18% 84%;
+    --muted-foreground: 215 20% 36%;
+    --accent: 174 33% 85%;
+    --accent-foreground: 175 70% 21%;
+    --destructive: 0 73% 43%;
+    --destructive-foreground: 0 0% 100%;
+    --win: 158 72% 28%;
+    --loss: 0 73% 43%;
+    --pending: 36 90% 29%;
+    --streak: 24 90% 35%;
+    --border: 215 17% 76%;
+    --input: 215 18% 78%;
+    --ring: 158 72% 28%;
+    --radius: 0.875rem;
+    /* Matte steel surface: no white hotspots; fine, low-contrast grain. */
+    --page-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.065'/%3E%3C/svg%3E");
+    --page-wash: linear-gradient(155deg, hsl(211 23% 90%), hsl(215 18% 85%));
+    --gradient-primary: linear-gradient(135deg, hsl(158 72% 28%), hsl(178 75% 27%));
+    --gradient-card: linear-gradient(155deg, hsl(210 23% 95%), hsl(213 18% 91%));
+    --gradient-hero: linear-gradient(135deg, hsl(220 72% 43%), hsl(204 78% 40%));
+    --gradient-gold: linear-gradient(135deg, hsl(36 90% 29%), hsl(24 90% 35%));
+    --gradient-score: linear-gradient(90deg, hsl(158 72% 28% / 0.12), transparent);
+    --shadow-glow: 0 3px 12px hsl(158 72% 28% / 0.12);
+    --shadow-card: 0 2px 8px hsl(222 37% 15% / 0.08), 0 1px 2px hsl(222 37% 15% / 0.04);
+    --shadow-elevated: 0 8px 24px hsl(222 37% 15% / 0.12);
+    --sidebar-background: 213 20% 91%;
+    --sidebar-foreground: 222 37% 15%;
+    --sidebar-primary: 158 72% 28%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 214 18% 84%;
+    --sidebar-accent-foreground: 222 37% 15%;
+    --sidebar-border: 215 17% 76%;
+    --sidebar-ring: 158 72% 28%;
+  }
+
+  .dark {
+    color-scheme: dark;
+    --page-grain: none;
+    --page-wash: none;
     /* Dark sports theme - primary palette */
     --background: 222 47% 6%;
     --foreground: 210 40% 98%;
@@ -56,7 +106,7 @@
     --gradient-score: linear-gradient(90deg, hsl(142 76% 46% / 0.2) 0%, hsl(142 76% 46% / 0) 100%);
 
     /* Shadows */
-    --shadow-glow: 0 0 30px hsl(142 76% 46% / 0.3);
+    --shadow-glow: 0 0 30px hsl(var(--primary) / 0.18);
     --shadow-card: 0 4px 24px hsl(222 47% 3% / 0.5);
     --shadow-elevated: 0 8px 40px hsl(222 47% 3% / 0.7);
 
@@ -71,28 +121,6 @@
     --sidebar-ring: 142 76% 46%;
   }
 
-  /* Light mode - keeping for compatibility but app is dark-first */
-  .light {
-    --background: 0 0% 100%;
-    --foreground: 222 47% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 142 76% 36%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 243 75% 59%;
-    --secondary-foreground: 0 0% 100%;
-    --muted: 220 14% 96%;
-    --muted-foreground: 220 9% 46%;
-    --accent: 186 100% 42%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 142 76% 36%;
-  }
 }
 
 @layer base {
@@ -103,6 +131,13 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: 'Inter', system-ui, sans-serif;
+    min-height: 100vh;
+    background-image: var(--page-grain), var(--page-wash);
+    background-attachment: scroll, fixed;
+  }
+
+  #root {
+    min-height: 100vh;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -200,10 +235,10 @@
 
   @keyframes pulse-glow {
     0%, 100% {
-      box-shadow: 0 0 20px hsl(142 76% 46% / 0.3);
+      box-shadow: 0 0 20px hsl(var(--primary) / 0.18);
     }
     50% {
-      box-shadow: 0 0 40px hsl(142 76% 46% / 0.5);
+      box-shadow: 0 0 40px hsl(var(--primary) / 0.30);
     }
   }
 
@@ -240,6 +275,11 @@
 }
 
 @layer utilities {
+  /* Full-screen page wrappers should reveal the matte body surface. */
+  .min-h-screen.bg-background {
+    background-color: transparent;
+  }
+
   .text-balance {
     text-wrap: balance;
   }
@@ -264,4 +304,28 @@
   50% {
     opacity: 0.7;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-glow, .slide-up, .score-counter, .animate-pulse-subtle { animation: none !important; }
+}
+
+/* Zrizin — shared steel-blue surfaces and scoreboard typography. */
+@layer components {
+  .arena-shell { min-height: 100vh; background-image: radial-gradient(ellipse at 8% 0%, #f1f5f9, transparent 42rem), radial-gradient(ellipse at 96% 28%, #acbfd1, transparent 46rem), var(--page-grain), linear-gradient(128deg, #dce5ee, #c5d2e0 65%, #bbcbdc); background-attachment: fixed; }
+  .arena-header { background: hsl(213 29% 90% / .94); border-bottom: 1px solid hsl(215 21% 65% / .42); box-shadow: 0 4px 18px hsl(222 37% 15% / .07); backdrop-filter: blur(16px); }
+  .arena-content { width: 100%; max-width: 960px; margin-inline: auto; }
+  .arena-panel { background: linear-gradient(155deg, hsl(210 30% 97% / .89), hsl(213 24% 92% / .88)); border: 1px solid hsl(0 0% 100% / .82); box-shadow: 0 10px 30px hsl(217 33% 22% / .10), 0 1px 2px hsl(217 33% 22% / .07); border-radius: 1.15rem; }
+  .arena-feature { background: radial-gradient(ellipse at 0% 0%, hsl(174 45% 88% / .8), transparent 66%), linear-gradient(145deg, hsl(211 35% 98% / .96), hsl(212 30% 87% / .94)); border: 1px solid hsl(0 0% 100% / .9); box-shadow: 0 14px 32px hsl(215 34% 24% / .14); }
+  .arena-eyebrow { font-size: .68rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: hsl(var(--primary)); }
+  .arena-nav { background: hsl(213 27% 94% / .96); border-top: 1px solid hsl(215 21% 65% / .5); box-shadow: 0 -5px 25px hsl(222 37% 15% / .10); }
+  .arena-score { font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.05em; line-height: 1.08; overflow-wrap: anywhere; }
+  .arena-row { border: 1px solid hsl(0 0% 100% / .75); background-color: hsl(210 30% 97% / .78); box-shadow: 0 2px 8px hsl(222 37% 15% / .05); }
+  .arena-row-current { border-color: hsl(var(--primary) / .30); background-color: hsl(174 37% 88% / .86); }
+  .arena-row-leader { border-color: hsl(var(--pending) / .28); background-color: hsl(41 50% 94% / .85); }
+  .dark .arena-shell { background-image: none; }
+  .dark .arena-header, .dark .arena-nav { background: hsl(var(--card) / .95); border-color: hsl(var(--border)); }
+  .dark .arena-panel, .dark .arena-feature, .dark .arena-row { background: hsl(var(--card)); border-color: hsl(var(--border)); }
+  .dark .arena-row-current { background: hsl(var(--primary) / .10); border-color: hsl(var(--primary) / .35); }
+  .dark .arena-row-leader { background: hsl(var(--pending) / .10); border-color: hsl(var(--pending) / .3); }
 }

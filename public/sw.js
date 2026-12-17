@@ -1,52 +1,43 @@
-const CACHE_NAME = 'zrizin-v1';
-const OFFLINE_URL = '/';
+// Never cache navigation/auth responses: stale HTML can reference obsolete JS.
+const CACHE_NAME = 'zrizin-v2';
+const ASSETS = /\/assets\/[^/]+-[\w-]{6,}\.(js|css|woff2?|png|svg|webp)$/i;
 
-const PRECACHE_URLS = [
-  '/',
-  '/manifest.json',
-  '/icon-192.svg',
-  '/icon-512.svg'
-];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS))
-  );
-  self.skipWaiting();
+self.addEventListener('install', event => {
+  event.waitUntil(self.skipWaiting());
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
-  );
-  self.clients.claim();
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key.startsWith('zrizin-') && key !== CACHE_NAME).map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
-self.addEventListener('fetch', (event) => {
+self.addEventListener('fetch', event => {
   const { request } = event;
   const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  // Skip non-GET and cross-origin
-  if (request.method !== 'GET' || url.origin !== location.origin) return;
-
-  // Network-first for API/supabase calls
-  if (url.pathname.startsWith('/rest/') || url.pathname.startsWith('/auth/') || url.pathname.startsWith('/functions/')) {
+  if (request.mode === 'navigate') {
+    event.respondWith(fetch(request, { cache: 'no-cache' }).catch(() =>
+      new Response('<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Zrizin is offline</title><body style="font:16px system-ui;padding:24px"><h1>You are offline</h1><p>Reconnect to the internet and reload to continue.</p><button onclick="location.reload()">Try again</button></body></html>', {
+        status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }
+      })
+    ));
     return;
   }
 
-  // Cache-first for static assets
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request).then((response) => {
-        if (response.ok) {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-        }
-        return response;
-      }).catch(() => caches.match(OFFLINE_URL));
-    })
-  );
+  // Only immutable, fingerprinted build assets are cacheable.
+  if (!ASSETS.test(url.pathname)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    const response = await fetch(request);
+    if (response.ok && response.type === 'basic') {
+      try { await cache.put(request, response.clone()); } catch { /* Cache storage is optional. */ }
+    }
+    return response;
+  })());
 });

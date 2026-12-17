@@ -52,7 +52,7 @@ select
   jsonb_build_object('source','manual')
 from public.task_instances ti
 where ti.season_id=(select id from public.seasons where league_id=(select id from public.leagues where created_by='77777777-7777-4777-8777-777777777777'))
-  and ti.task_name='Reading';
+  and ti.league_task_config_id in (select ltc.id from public.league_task_configs ltc join public.task_templates tt on tt.id=ltc.task_template_id where tt.name='Reading');
 
 create temporary table reading_score_before as
 select se.id as event_id, se.points_awarded, se.is_reversed, dc.id as checkin_id

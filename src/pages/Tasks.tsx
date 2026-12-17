@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/LoadError';
 import { useState } from 'react';
 import { format } from 'date-fns';
 import { Link, useNavigate } from 'react-router-dom';
@@ -16,7 +17,7 @@ import { cn } from '@/lib/utils';
 
 export default function Tasks() {
   const navigate = useNavigate();
-  const { data: leagueDetails, isLoading: leagueLoading } = useUserPrimaryLeague();
+  const { data: leagueDetails, isLoading: leagueLoading, error: leagueError, refetch: retryLeague } = useUserPrimaryLeague();
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
@@ -33,7 +34,7 @@ export default function Tasks() {
   const isPreseason = isWeekLive && currentWeek?.week_number === 0;
   const activeSeasonId = isWeekLive ? currentSeasonId : undefined;
 
-  const { data: tasks = [], isLoading: tasksLoading } = useTasksWithCheckins(activeSeasonId, selectedDate);
+  const { data: tasks = [], isLoading: tasksLoading, error: tasksError, refetch: retryTasks } = useTasksWithCheckins(activeSeasonId, selectedDate);
   const isToday = format(selectedDate, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd');
   // A skipped optional task stays pending rather than becoming a synthetic
   // failure. On prior days, unlogged clock/timestamp tasks are the exception:
@@ -60,12 +61,16 @@ export default function Tasks() {
     ? tasks.filter((task) => task.template?.category?.toLowerCase() === activeCategory.toLowerCase())
     : tasks;
 
+  if (leagueLoading) return <div className="min-h-screen grid place-items-center text-muted-foreground" role="status">Loading your tasks…</div>;
+  if (leagueError || tasksError) return <div className="min-h-screen px-4 py-12 pb-24"><LoadError label="your tasks" onRetry={() => { void retryLeague(); if (activeSeasonId) void retryTasks(); }} /></div>;
+
   return (
-    <div className="min-h-screen bg-background pb-24">
-      <header className="sticky top-0 z-40 bg-background/95 backdrop-blur-lg border-b border-border safe-top">
-        <div className="px-4 py-3">
+    <div className="arena-shell min-h-screen pb-24">
+      <header className="sticky top-0 z-40 arena-header safe-top">
+        <div className="arena-content px-4 sm:px-8 py-4">
+          <div className="mb-3 flex items-center justify-between gap-3"><div><p className="arena-eyebrow">Zrizin · Daily discipline</p><h1 className="font-display text-2xl font-black tracking-tight">Your scorecard</h1></div><Button variant="outline" size="sm" className="shrink-0" onClick={() => navigate('/dashboard')}>Overview</Button></div>
           <div className="flex items-center justify-between mb-3">
-            <Button variant="ghost" size="icon" onClick={goToPreviousDay} disabled={!isWeekLive}>
+            <Button variant="ghost" size="icon" onClick={goToPreviousDay} aria-label="Previous day" disabled={!isWeekLive}>
               <ChevronLeft className="w-5 h-5" />
             </Button>
             <Popover>
@@ -78,16 +83,16 @@ export default function Tasks() {
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0" align="center">
-                <CalendarComponent mode="single" selected={selectedDate} onSelect={(date) => date && setSelectedDate(date)} initialFocus className={cn('p-3 pointer-events-auto')} />
+                <CalendarComponent mode="single" selected={selectedDate} onSelect={(date) => date && setSelectedDate(date)} disabled={{ after: new Date() }} initialFocus className={cn('p-3 pointer-events-auto')} />
               </PopoverContent>
             </Popover>
-            <Button variant="ghost" size="icon" onClick={goToNextDay} disabled={!isWeekLive || isToday}>
+            <Button variant="ghost" size="icon" onClick={goToNextDay} aria-label="Next day" disabled={!isWeekLive || isToday}>
               <ChevronRight className="w-5 h-5" />
             </Button>
           </div>
 
           {isWeekLive && (
-            <div className="bg-card rounded-xl p-3 border border-border/60">
+            <div className="arena-feature rounded-2xl p-4">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm text-muted-foreground">{isPreseason ? 'Practice Scorecard' : 'Daily Scorecard'}</span>
                 <span className="text-sm font-semibold">{completedCount} hit · {loggedCount} counted</span>
@@ -97,7 +102,7 @@ export default function Tasks() {
                 <span className="text-xs text-muted-foreground flex items-center gap-1">
                   <Zap className="w-3 h-3" />
                   {scoringChancesLeft === 0 && tasks.length > 0
-                    ? 'Everything logged today.'
+                    ? 'Everything logged for this day.'
                     : `${scoringChancesLeft} task${scoringChancesLeft === 1 ? '' : 's'} still open`}
                 </span>
                 <span className="score-text text-sm text-primary">{Math.round(progress)}%</span>
@@ -107,7 +112,7 @@ export default function Tasks() {
         </div>
       </header>
 
-      <main className="px-4 py-4">
+      <main className="arena-content px-4 sm:px-8 py-5">
         {isPreseason && (
           <div className="mb-4 rounded-xl border border-secondary/25 bg-secondary/10 p-4">
             <div className="flex items-start gap-3">
@@ -125,7 +130,7 @@ export default function Tasks() {
           <>
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
-                <p className="text-sm font-semibold">Today’s tasks</p>
+                <p className="text-sm font-semibold">{isToday ? 'Today’s tasks' : `Tasks for ${format(selectedDate, 'MMM d')}`}</p>
                 <p className="text-xs text-muted-foreground">{filteredTasks.length} shown{activeCategory ? ` · ${activeCategory}` : ''}</p>
               </div>
               <Popover>

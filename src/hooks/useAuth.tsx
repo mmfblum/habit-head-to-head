@@ -1,4 +1,5 @@
 import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { disableNativePushForCurrentUser } from '@/lib/nativePush';
 import { User, Session } from '@supabase/supabase-js';
@@ -7,6 +8,7 @@ interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
+  isRecovering: boolean;
   signUp: (email: string, password: string, displayName: string) => Promise<{ error: Error | null; needsEmailConfirmation: boolean }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
@@ -21,25 +23,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isRecovering, setIsRecovering] = useState(false);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
+    let active = true;
+    let receivedAuthEvent = false;
+    let previousUserId: string | undefined;
+    const applySession = (next: Session | null) => {
+      if (!active) return;
+      if (previousUserId && previousUserId !== next?.user.id) queryClient.clear();
+      previousUserId = next?.user.id;
+      setSession(next);
+      setUser(next?.user ?? null);
       setLoading(false);
+    };
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === 'PASSWORD_RECOVERY') setIsRecovering(true);
+      if (event === 'SIGNED_OUT') setIsRecovering(false);
+      receivedAuthEvent = true;
+      applySession(next);
     });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!receivedAuthEvent) applySession(error ? null : data.session);
+    }).catch(() => {
+      if (!receivedAuthEvent) applySession(null);
     });
-
-    return () => subscription.unsubscribe();
-  }, []);
+    return () => { active = false; subscription.unsubscribe(); };
+  }, [queryClient]);
 
   const signUp = async (email: string, password: string, displayName: string) => {
-    const redirectUrl = `${window.location.origin}/auth?verified=true`;
+    const redirect = new URL('/auth?verified=true', window.location.origin);
+    const invite = new URLSearchParams(window.location.search).get('join');
+    if (invite) redirect.searchParams.set('join', invite);
+    const redirectUrl = redirect.toString();
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -49,7 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     });
 
-    const needsEmailConfirmation = !error && data?.user && !data.user.confirmed_at;
+    const needsEmailConfirmation = !error && !!data?.user && !data.session;
 
     return { error: error as Error | null, needsEmailConfirmation: !!needsEmailConfirmation };
   };
@@ -68,7 +85,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.warn('Could not disable native push before sign out', error);
     }
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
   };
 
   const resetPassword = async (email: string) => {
@@ -83,11 +101,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.auth.updateUser({
       password: newPassword,
     });
+    if (!error) setIsRecovering(false);
     return { error: error as Error | null };
   };
 
   const resendConfirmationEmail = async (email: string) => {
-    const redirectUrl = `${window.location.origin}/auth?verified=true`;
+    const redirect = new URL('/auth?verified=true', window.location.origin);
+    const invite = new URLSearchParams(window.location.search).get('join');
+    if (invite) redirect.searchParams.set('join', invite);
+    const redirectUrl = redirect.toString();
     const { error } = await supabase.auth.resend({
       type: 'signup',
       email,
@@ -99,7 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, signUp, signIn, signOut, resetPassword, updatePassword, resendConfirmationEmail }}>
+    <AuthContext.Provider value={{ user, session, loading, isRecovering, signUp, signIn, signOut, resetPassword, updatePassword, resendConfirmationEmail }}>
       {children}
     </AuthContext.Provider>
   );

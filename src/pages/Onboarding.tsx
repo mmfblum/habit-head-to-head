@@ -1,24 +1,19 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Plus, Users, Trophy, ArrowRight } from 'lucide-react';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { CreateLeagueWizard } from '@/components/league/CreateLeagueWizard';
 import { JoinLeagueDialog } from '@/components/league/JoinLeagueDialog';
 
 export default function Onboarding() {
   const [searchParams] = useSearchParams();
   const invitedCode = searchParams.get('join')?.trim().toUpperCase() || '';
-  const [showCreateWizard, setShowCreateWizard] = useState(false);
+  const navigate = useNavigate();
   const [showJoinDialog, setShowJoinDialog] = useState(!!invitedCode);
 
   useEffect(() => {
     if (invitedCode) setShowJoinDialog(true);
   }, [invitedCode]);
-
-  if (showCreateWizard) {
-    return <CreateLeagueWizard onClose={() => setShowCreateWizard(false)} />;
-  }
 
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4 pb-24">
@@ -47,7 +42,13 @@ export default function Onboarding() {
       >
         <Card
           className="border-primary/30 hover:border-primary/60 cursor-pointer transition-colors group"
-          onClick={() => setShowCreateWizard(true)}
+          role="button"
+          tabIndex={0}
+          aria-label="Create a league"
+          onClick={() => navigate('/create-league')}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('/create-league'); }
+          }}
         >
           <CardHeader>
             <div className="flex items-center gap-4">
@@ -67,7 +68,13 @@ export default function Onboarding() {
 
         <Card
           className="border-secondary/30 hover:border-secondary/60 cursor-pointer transition-colors group"
+          role="button"
+          tabIndex={0}
+          aria-label="Join a league"
           onClick={() => setShowJoinDialog(true)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setShowJoinDialog(true); }
+          }}
         >
           <CardHeader>
             <div className="flex items-center gap-4">

@@ -72,7 +72,9 @@ export function JoinLeagueDialog({ open, onOpenChange, initialCode = '' }: JoinL
               onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
               className="text-center text-lg tracking-widest uppercase"
               maxLength={12}
-              readOnly={!!initialCode}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
             />
           </div>
 

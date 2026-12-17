@@ -2,11 +2,15 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./hooks/useAuth";
 import { BottomNav } from "./components/BottomNav";
+import { CreateLeagueWizard } from './components/league/CreateLeagueWizard';
+import { JoinLeagueDialog } from "./components/league/JoinLeagueDialog";
+import { LoadError } from "./components/LoadError";
 import { NativePushPrompt } from "./components/NativePushPrompt";
 import Index from "./pages/Index";
+import Dashboard from "./pages/Dashboard";
 import Tasks from "./pages/Tasks";
 import League from "./pages/League";
 import Matchup from "./pages/Matchup";
@@ -43,14 +47,18 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 function AuthRoute() {
-  const { user } = useAuth();
+  const { user, loading, isRecovering } = useAuth();
   const location = useLocation();
-  if (!user) return <Auth />;
+  if (loading) return <div className="min-h-screen grid place-items-center text-muted-foreground" role="status">Checking your session…</div>;
+  if (!user || isRecovering || new URLSearchParams(location.search).get('mode') === 'reset') return <Auth />;
   return <Navigate to={location.search ? `/${location.search}` : '/'} replace />;
 }
 
 function LeagueGate({ children }: { children: React.ReactNode }) {
   const { data: leagues, isLoading, isError, refetch } = useUserLeagues();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const inviteCode = new URLSearchParams(location.search).get('join')?.trim() || '';
 
   if (isLoading) {
     return (
@@ -78,11 +86,11 @@ function LeagueGate({ children }: { children: React.ReactNode }) {
     return <Onboarding />;
   }
 
-  return <>{children}</>;
+  return <>{children}{inviteCode && <JoinLeagueDialog open initialCode={inviteCode} onOpenChange={(open) => { if (!open) { const params = new URLSearchParams(location.search); params.delete('join'); navigate({ pathname: location.pathname, search: params.toString() }, { replace: true }); } }} />}</>;
 }
 
 function HeadToHeadOnly({ children }: { children: React.ReactNode }) {
-  const { data: league, isLoading } = useUserPrimaryLeague();
+  const { data: league, isLoading, error, refetch } = useUserPrimaryLeague();
 
   if (isLoading) {
     return (
@@ -92,6 +100,7 @@ function HeadToHeadOnly({ children }: { children: React.ReactNode }) {
     );
   }
 
+  if (error) return <div className="p-4"><LoadError label="your league" onRetry={() => { void refetch(); }} /></div>;
   if (league?.game_format && league.game_format !== 'head_to_head') {
     return <Navigate to="/league" replace />;
   }
@@ -99,15 +108,22 @@ function HeadToHeadOnly({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function CreateLeagueRoute() {
+  const navigate = useNavigate();
+  return <CreateLeagueWizard onClose={() => navigate('/', { replace: true })} />;
+}
+
 function AppRoutes() {
-  const { user } = useAuth();
+  const { user, loading, isRecovering } = useAuth();
   const location = useLocation();
+  if (!loading && isRecovering && location.pathname !== '/auth') return <Navigate to="/auth?mode=reset" replace />;
   const isPublicAccountability = location.pathname.startsWith('/accountability/');
 
   return (
     <div className="min-h-screen bg-background">
       <Routes>
         <Route path="/auth" element={<AuthRoute />} />
+        <Route path="/create-league" element={<ProtectedRoute><CreateLeagueRoute /></ProtectedRoute>} />
         <Route path="/accountability/:token" element={<Accountability />} />
         <Route
           path="/"
@@ -119,6 +135,7 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+        <Route path="/dashboard" element={<ProtectedRoute><LeagueGate><Dashboard /></LeagueGate></ProtectedRoute>} />
         <Route
           path="/tasks"
           element={
@@ -187,8 +204,8 @@ function AppRoutes() {
         />
         <Route path="*" element={<NotFound />} />
       </Routes>
-      {user && !isPublicAccountability && <NativePushPrompt />}
-      {user && !isPublicAccountability && <BottomNav />}
+      {user && location.pathname !== '/auth' && location.pathname !== '/create-league' && !isPublicAccountability && <NativePushPrompt />}
+      {user && location.pathname !== '/auth' && location.pathname !== '/create-league' && !isPublicAccountability && <BottomNav />}
     </div>
   );
 }
