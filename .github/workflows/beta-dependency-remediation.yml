@@ -22,8 +22,8 @@ jobs:
           # npm audit fix hit an Arborist resolver error. Regenerate from
           # declared semver ranges instead, preserving all pinned dependencies.
           rm package-lock.json
-          npm install --package-lock-only --ignore-scripts --no-fund --no-audit
-          npm ci --ignore-scripts --no-fund
+          npx --yes --package npm@11.6.2 npm install --package-lock-only --ignore-scripts --no-fund --no-audit
+          npx --yes --package npm@11.6.2 npm ci --ignore-scripts --no-fund
           printf 'Clean compatible lockfile regeneration\n' > audit-fix.log
           npm audit --json > audit-after.json || true
           node -e 'const a=require("./audit-after.json"); if(!a.metadata || a.error) process.exit(1); console.log(a.metadata.vulnerabilities)'
