@@ -7,7 +7,7 @@ export function LeagueSwitcher({ currentLeagueId, currentName, memberships, onSe
   if (memberships.length <= 1) {
     return (
       <div className="flex items-center gap-2">
-        <h1 className="font-display font-bold text-xl">{currentName}</h1>
+        <h1 className="font-display font-black text-xl sm:text-2xl tracking-tight">{currentName}</h1>
         <button
           type="button"
           onClick={onCreate}
@@ -25,7 +25,7 @@ export function LeagueSwitcher({ currentLeagueId, currentName, memberships, onSe
     <Popover>
       <PopoverTrigger asChild>
         <button type="button" className="flex items-center gap-1 text-left">
-          <h1 className="font-display font-bold text-xl">{currentName}</h1>
+          <h1 className="font-display font-black text-xl sm:text-2xl tracking-tight">{currentName}</h1>
           <ChevronDown className="w-4 h-4 text-muted-foreground" />
         </button>
       </PopoverTrigger>

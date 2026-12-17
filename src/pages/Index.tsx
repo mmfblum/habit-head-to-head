@@ -1,7 +1,7 @@
-import Dashboard from './Dashboard';
+import Tasks from './Tasks';
 
 const Index = () => {
-  return <Dashboard />;
+  return <Tasks />;
 };
 
 export default Index;

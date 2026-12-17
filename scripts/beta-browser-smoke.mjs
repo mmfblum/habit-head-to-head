@@ -116,6 +116,20 @@ try {
   await owner.getByRole('button', { name: 'Schedule Season 1', exact: true }).click();
   await owner.getByRole('button', { name: 'Schedule Season 1', exact: true }).waitFor({ state: 'hidden' });
   console.log('PASS: friend signup retains invite; owner starts competition');
+  await owner.goto(origin + '/');
+  await owner.getByRole('heading', { name: 'Your scorecard', exact: true }).waitFor();
+  await owner.reload();
+  await owner.getByRole('heading', { name: 'Your scorecard', exact: true }).waitFor();
+  const remembered = await ownerContext.storageState();
+  const reopened = await browser.newContext({ storageState: remembered, viewport: { width: 390, height: 844 }, timezoneId: 'America/New_York' });
+  const returnPage = await reopened.newPage();
+  await returnPage.goto(origin + '/');
+  await returnPage.getByRole('heading', { name: 'Your scorecard', exact: true }).waitFor();
+  assert.equal(await returnPage.locator('#signin-password').count(), 0);
+  await returnPage.goto(origin + '/dashboard');
+  await returnPage.getByRole('heading', { name: 'Make today count.', exact: true }).waitFor();
+  await reopened.close();
+  console.log('PASS: remembered session opens directly to scorecard; overview remains accessible');
   await friendContext.close();
   await ownerContext.close();
 } finally {

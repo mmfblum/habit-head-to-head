@@ -50,13 +50,13 @@ export function LeaderboardRaceCard({ members, currentUserId, weekNumber = 1, on
       animate={{ opacity: 1, y: 0 }}
       whileTap={{ scale: 0.99 }}
       onClick={onOpen}
-      className="w-full rounded-2xl border border-pending/25 bg-gradient-to-br from-pending/10 via-card to-primary/5 p-5 text-left"
+      className="arena-feature w-full rounded-2xl p-5 sm:p-7 text-left"
     >
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-[10px] uppercase tracking-[0.18em] text-pending font-bold">Week {weekNumber} Leaderboard</p>
           <div className="flex items-end gap-2 mt-2">
-            <span className="font-display text-4xl font-black leading-none">{rank ? `#${rank}` : '—'}</span>
+            <span className="arena-score text-5xl sm:text-6xl">{rank ? `#${rank}` : '—'}</span>
             <span className="text-sm text-muted-foreground pb-0.5">of {members.length}</span>
           </div>
           <p className="text-sm font-semibold mt-3">{statusText}</p>
@@ -71,10 +71,10 @@ export function LeaderboardRaceCard({ members, currentUserId, weekNumber = 1, on
 
       <div className="mt-5 grid grid-cols-3 gap-2">
         {sorted.slice(0, 3).map((member, index) => (
-          <div key={member.user_id} className={`rounded-xl p-2.5 ${member.user_id === currentUserId ? 'bg-primary/10 ring-1 ring-primary/25' : 'bg-background/60'}`}>
+          <div key={member.user_id} className={`arena-row rounded-xl p-3 ${member.user_id === currentUserId ? 'bg-primary/10 ring-1 ring-primary/25' : 'bg-background/60'}`}>
             <p className="text-[10px] text-muted-foreground">{hasScoring ? `#${getRank(sorted, member.user_id)}` : 'Tied'}</p>
             <p className="text-xs font-semibold truncate mt-0.5">{member.user_id === currentUserId ? 'You' : member.display_name || 'Player'}</p>
-            <p className="score-text text-sm mt-1">{member.weekly_points.toLocaleString()}</p>
+            <p className="arena-score text-xl mt-1">{member.weekly_points.toLocaleString()}</p>
           </div>
         ))}
       </div>

@@ -90,7 +90,7 @@ export function DailyCheckinList({ tasks, date, isLoading, weekId, powerPlayEnab
     <div className="space-y-6">
       {groupTasks(taskList).map(({ category, tasks: categoryTasks }) => (
         <div key={`${completed ? 'completed' : 'active'}-${category}`}>
-          <h2 className="text-sm font-semibold text-muted-foreground mb-3">
+          <h2 className="arena-eyebrow mb-3">
             {categoryLabels[category] || category}
           </h2>
           <div className="space-y-3">
@@ -143,7 +143,7 @@ export function DailyCheckinList({ tasks, date, isLoading, weekId, powerPlayEnab
       )}
 
       {completedTasks.length > 0 && (
-        <details className="group rounded-2xl border border-border bg-card/45 overflow-hidden">
+        <details className="arena-panel group overflow-hidden">
           <summary className="list-none cursor-pointer px-4 py-3 flex items-center justify-between gap-3 select-none">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-primary" />

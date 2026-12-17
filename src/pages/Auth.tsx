@@ -259,26 +259,26 @@ export default function Auth() {
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-slate-900 text-white shadow-lg shadow-slate-900/15"><Zap className="h-5 w-5" fill="currentColor" /></span>
             <span className="font-display text-3xl font-black tracking-tight">Zrizin<span className="text-teal-700">.</span></span>
           </div>
-          <span className="rounded-full border border-white/70 bg-white/40 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-700 sm:text-xs">The discipline league</span>
+          <span className="rounded-full border border-white/70 bg-white/40 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-700 sm:text-xs">The daily discipline game</span>
         </header>
         <div className="grid flex-1 items-center gap-8 py-9 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16 lg:py-16">
           <section className="max-w-2xl">
             <div className="mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-teal-800"><span className="h-2 w-2 rounded-full bg-teal-600 ring-4 ring-teal-600/15" /> Make every day count</div>
-            <h1 className="font-display text-[clamp(2.6rem,6vw,5.5rem)] font-black leading-[0.97] tracking-[-0.055em]">Build discipline.<br /><span className="text-teal-800">Beat your friends.</span></h1>
-            <p className="mt-5 max-w-lg text-base font-medium leading-relaxed text-slate-700 sm:text-lg">Turn the habits you care about into a weekly head-to-head competition. Every check-in counts. Every week is a fresh chance to win.</p>
-            <div className="relative mt-10 hidden max-w-lg lg:block" aria-label="Illustrative matchup, not live scores">
+            <h1 className="font-display text-[clamp(2.6rem,6vw,5.5rem)] font-black leading-[0.97] tracking-[-0.055em]">Build discipline.<br /><span className="text-teal-800">Make progress count.</span></h1>
+            <p className="mt-5 max-w-lg text-base font-medium leading-relaxed text-slate-700 sm:text-lg">Turn everyday habits into measurable progress. Challenge a friend, climb the leaderboard, or beat your personal best. Every check-in counts.</p>
+            <div className="relative mt-10 hidden max-w-lg lg:block" aria-label="Illustrative daily scorecard, not live scores">
               <div aria-hidden="true" className="absolute -inset-x-6 -inset-y-4 rounded-3xl border border-white/40 bg-white/10" />
               <div className="relative overflow-hidden rounded-2xl border border-white/80 bg-white/75 p-5 shadow-xl shadow-slate-800/10 backdrop-blur-md">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-600"><Trophy className="h-4 w-4 text-amber-700" /> Weekly matchup</div>
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-600"><Trophy className="h-4 w-4 text-amber-700" /> Daily scorecard</div>
                   <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-600">Example</span>
                 </div>
                 <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-4 text-center">
-                  <div><p className="text-xs font-semibold uppercase tracking-wider text-slate-600">You</p><p className="font-display text-5xl font-black tabular-nums text-teal-800">84</p></div>
-                  <span className="text-xs font-bold text-slate-500">VS</span>
-                  <div><p className="text-xs font-semibold uppercase tracking-wider text-slate-600">Rival</p><p className="font-display text-5xl font-black tabular-nums text-slate-700">76</p></div>
+                  <div><p className="text-xs font-semibold uppercase tracking-wider text-slate-600">Points earned</p><p className="font-display text-5xl font-black tabular-nums text-teal-800">84</p></div>
+                  <span className="text-xs font-bold text-slate-500">/</span>
+                  <div><p className="text-xs font-semibold uppercase tracking-wider text-slate-600">Daily goal</p><p className="font-display text-5xl font-black tabular-nums text-slate-700">100</p></div>
                 </div>
-                <div className="mt-4 flex h-2 gap-1 overflow-hidden rounded-full bg-slate-100" aria-hidden="true"><div className="w-[53%] rounded-l-full bg-teal-600" /><div className="flex-1 rounded-r-full bg-slate-400" /></div>
+                <div className="mt-4 flex h-2 gap-1 overflow-hidden rounded-full bg-slate-100" aria-hidden="true"><div className="w-[84%] rounded-l-full bg-teal-600" /><div className="flex-1 rounded-r-full bg-slate-400" /></div>
                 <div className="mt-5 flex justify-between gap-2 border-t border-slate-200 pt-4 text-xs font-semibold text-slate-700"><span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-teal-700" /> Read</span><span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-teal-700" /> Workout</span><span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-teal-700" /> Steps</span></div>
               </div>
             </div>
@@ -296,19 +296,19 @@ export default function Auth() {
                   <div className="space-y-2"><Label htmlFor="signin-email">Email</Label><Input id="signin-email" name="email" type="email" autoComplete="email" defaultValue={pendingEmail} placeholder="you@example.com" required /></div>
                   <div className="space-y-2">
                     <div className="flex items-center justify-between"><Label htmlFor="signin-password">Password</Label><Button type="button" variant="link" className="px-0 h-auto text-xs text-muted-foreground" onClick={() => setMode('forgot')}>Forgot password?</Button></div>
-                    <Input id="signin-password" name="password" type="password" placeholder="••••••••" required />
+                    <Input id="signin-password" name="password" type="password" autoComplete="current-password" placeholder="••••••••" required />
                   </div>
                   <Button type="submit" className="w-full" disabled={isLoading}>{isLoading ? 'Signing in...' : 'Sign In'}</Button>
                 </form>
               </CardContent>
             </TabsContent>
             <TabsContent value="signup">
-              <CardHeader><CardTitle className="font-display">Join the League</CardTitle><CardDescription>Create your account and start competing</CardDescription></CardHeader>
+              <CardHeader><CardTitle className="font-display">Start your journey</CardTitle><CardDescription>Create your account and start scoring</CardDescription></CardHeader>
               <CardContent>
                 <form onSubmit={handleSignUp} className="space-y-4">
                   <div className="space-y-2"><Label htmlFor="signup-name">Display Name</Label><Input id="signup-name" name="displayName" type="text" placeholder="Your name" required /></div>
-                  <div className="space-y-2"><Label htmlFor="signup-email">Email</Label><Input id="signup-email" name="email" type="email" placeholder="you@example.com" required /></div>
-                  <div className="space-y-2"><Label htmlFor="signup-password">Password</Label><Input id="signup-password" name="password" type="password" placeholder="••••••••" minLength={6} required /><p className="text-xs text-muted-foreground">Must be at least 6 characters</p></div>
+                  <div className="space-y-2"><Label htmlFor="signup-email">Email</Label><Input id="signup-email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required /></div>
+                  <div className="space-y-2"><Label htmlFor="signup-password">Password</Label><Input id="signup-password" name="password" type="password" autoComplete="new-password" placeholder="••••••••" minLength={6} required /><p className="text-xs text-muted-foreground">Must be at least 6 characters</p></div>
                   <Button type="submit" className="w-full" disabled={isLoading}>{isLoading ? 'Creating account...' : 'Create Account'}</Button>
                 </form>
               </CardContent>
@@ -316,13 +316,13 @@ export default function Auth() {
           </Tabs>
         </Card>
             </div>
-            <p className="mt-5 text-center text-xs font-medium text-slate-700">Your next win starts with showing up.</p>
+            <p className="mt-5 text-center text-xs font-medium text-slate-700">Your next win starts with showing up.</p><div className="mt-4 flex flex-wrap justify-center gap-2 text-[10px] font-semibold text-slate-700">{['Solo', 'Leaderboard', 'Head-to-head'].map(format => <span key={format} className="rounded-full border border-white/70 bg-white/40 px-3 py-1.5">{format}</span>)}</div>
           </section>
         </div>
         <footer className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 border-t border-slate-500/20 pt-5 text-xs font-semibold text-slate-700 sm:justify-start sm:text-sm">
           <div className="flex items-center gap-2"><Zap className="h-4 w-4 text-teal-800" /> Daily Tasks</div>
-          <div className="flex items-center gap-2"><Users className="h-4 w-4 text-teal-800" /> Compete Weekly</div>
-          <div className="flex items-center gap-2"><Trophy className="h-4 w-4 text-amber-800" /> Win Seasons</div>
+          <div className="flex items-center gap-2"><Users className="h-4 w-4 text-teal-800" /> Play with friends</div>
+          <div className="flex items-center gap-2"><Trophy className="h-4 w-4 text-amber-800" /> Track personal progress</div>
         </footer>
       </div>
     </main>

@@ -65,9 +65,10 @@ export default function Tasks() {
   if (leagueError || tasksError) return <div className="min-h-screen px-4 py-12 pb-24"><LoadError label="your tasks" onRetry={() => { void retryLeague(); if (activeSeasonId) void retryTasks(); }} /></div>;
 
   return (
-    <div className="min-h-screen bg-background pb-24">
-      <header className="sticky top-0 z-40 bg-background/95 backdrop-blur-lg border-b border-border safe-top">
-        <div className="px-4 py-3">
+    <div className="arena-shell min-h-screen pb-24">
+      <header className="sticky top-0 z-40 arena-header safe-top">
+        <div className="arena-content px-4 sm:px-8 py-4">
+          <div className="mb-3 flex items-center justify-between gap-3"><div><p className="arena-eyebrow">Zrizin · Daily discipline</p><h1 className="font-display text-2xl font-black tracking-tight">Your scorecard</h1></div><Button variant="outline" size="sm" className="shrink-0" onClick={() => navigate('/dashboard')}>Overview</Button></div>
           <div className="flex items-center justify-between mb-3">
             <Button variant="ghost" size="icon" onClick={goToPreviousDay} aria-label="Previous day" disabled={!isWeekLive}>
               <ChevronLeft className="w-5 h-5" />
@@ -91,7 +92,7 @@ export default function Tasks() {
           </div>
 
           {isWeekLive && (
-            <div className="bg-card rounded-xl p-3 border border-border/60">
+            <div className="arena-feature rounded-2xl p-4">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm text-muted-foreground">{isPreseason ? 'Practice Scorecard' : 'Daily Scorecard'}</span>
                 <span className="text-sm font-semibold">{completedCount} hit · {loggedCount} counted</span>
@@ -111,7 +112,7 @@ export default function Tasks() {
         </div>
       </header>
 
-      <main className="px-4 py-4">
+      <main className="arena-content px-4 sm:px-8 py-5">
         {isPreseason && (
           <div className="mb-4 rounded-xl border border-secondary/25 bg-secondary/10 p-4">
             <div className="flex items-start gap-3">

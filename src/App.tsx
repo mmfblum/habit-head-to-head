@@ -10,6 +10,7 @@ import { JoinLeagueDialog } from "./components/league/JoinLeagueDialog";
 import { LoadError } from "./components/LoadError";
 import { NativePushPrompt } from "./components/NativePushPrompt";
 import Index from "./pages/Index";
+import Dashboard from "./pages/Dashboard";
 import Tasks from "./pages/Tasks";
 import League from "./pages/League";
 import Matchup from "./pages/Matchup";
@@ -134,6 +135,7 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+        <Route path="/dashboard" element={<ProtectedRoute><LeagueGate><Dashboard /></LeagueGate></ProtectedRoute>} />
         <Route
           path="/tasks"
           element={
