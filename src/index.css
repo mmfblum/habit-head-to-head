@@ -309,3 +309,23 @@
 @media (prefers-reduced-motion: reduce) {
   .pulse-glow, .slide-up, .score-counter, .animate-pulse-subtle { animation: none !important; }
 }
+
+/* Zrizin — shared steel-blue surfaces and scoreboard typography. */
+@layer components {
+  .arena-shell { min-height: 100vh; background-image: radial-gradient(ellipse at 8% 0%, #f1f5f9, transparent 42rem), radial-gradient(ellipse at 96% 28%, #acbfd1, transparent 46rem), var(--page-grain), linear-gradient(128deg, #dce5ee, #c5d2e0 65%, #bbcbdc); background-attachment: fixed; }
+  .arena-header { background: hsl(213 29% 90% / .94); border-bottom: 1px solid hsl(215 21% 65% / .42); box-shadow: 0 4px 18px hsl(222 37% 15% / .07); backdrop-filter: blur(16px); }
+  .arena-content { width: 100%; max-width: 960px; margin-inline: auto; }
+  .arena-panel { background: linear-gradient(155deg, hsl(210 30% 97% / .89), hsl(213 24% 92% / .88)); border: 1px solid hsl(0 0% 100% / .82); box-shadow: 0 10px 30px hsl(217 33% 22% / .10), 0 1px 2px hsl(217 33% 22% / .07); border-radius: 1.15rem; }
+  .arena-feature { background: radial-gradient(ellipse at 0% 0%, hsl(174 45% 88% / .8), transparent 66%), linear-gradient(145deg, hsl(211 35% 98% / .96), hsl(212 30% 87% / .94)); border: 1px solid hsl(0 0% 100% / .9); box-shadow: 0 14px 32px hsl(215 34% 24% / .14); }
+  .arena-eyebrow { font-size: .68rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: hsl(var(--primary)); }
+  .arena-nav { background: hsl(213 27% 94% / .96); border-top: 1px solid hsl(215 21% 65% / .5); box-shadow: 0 -5px 25px hsl(222 37% 15% / .10); }
+  .arena-score { font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.05em; line-height: 1.08; overflow-wrap: anywhere; }
+  .arena-row { border: 1px solid hsl(0 0% 100% / .75); background-color: hsl(210 30% 97% / .78); box-shadow: 0 2px 8px hsl(222 37% 15% / .05); }
+  .arena-row-current { border-color: hsl(var(--primary) / .30); background-color: hsl(174 37% 88% / .86); }
+  .arena-row-leader { border-color: hsl(var(--pending) / .28); background-color: hsl(41 50% 94% / .85); }
+  .dark .arena-shell { background-image: none; }
+  .dark .arena-header, .dark .arena-nav { background: hsl(var(--card) / .95); border-color: hsl(var(--border)); }
+  .dark .arena-panel, .dark .arena-feature, .dark .arena-row { background: hsl(var(--card)); border-color: hsl(var(--border)); }
+  .dark .arena-row-current { background: hsl(var(--primary) / .10); border-color: hsl(var(--primary) / .35); }
+  .dark .arena-row-leader { background: hsl(var(--pending) / .10); border-color: hsl(var(--pending) / .3); }
+}

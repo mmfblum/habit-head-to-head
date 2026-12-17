@@ -81,7 +81,7 @@ function ScoreDisplay({ score, highlighted }: { score: number; highlighted: bool
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.8, opacity: 0 }}
         transition={{ type: 'spring', stiffness: 400, damping: 20 }}
-        className={`score-text text-4xl font-bold ${highlighted ? 'text-primary' : ''}`}
+        className={`arena-score text-[clamp(2.5rem,8vw,4.5rem)] ${highlighted ? 'text-primary' : ''}`}
       >
         {score.toLocaleString()}
       </motion.p>
@@ -126,8 +126,8 @@ export function MatchupScoreboard({
     'border-border bg-muted/50 text-muted-foreground';
 
   return (
-    <header className="relative overflow-hidden safe-top">
-      <div className="absolute inset-0 opacity-30" style={{ background: 'var(--gradient-hero)' }} />
+    <header className="arena-feature relative overflow-hidden safe-top rounded-b-[1.75rem]">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-25" style={{ backgroundImage: 'linear-gradient(115deg, transparent 49.7%, #f8fafc 50%, transparent 50.3%), linear-gradient(90deg, #64748b22 1px, transparent 1px), linear-gradient(#64748b22 1px, transparent 1px)', backgroundSize: '100% 100%, 48px 48px, 48px 48px' }} />
 
       {isLive && (
         <motion.div
@@ -140,7 +140,7 @@ export function MatchupScoreboard({
         />
       )}
 
-      <div className="relative px-4 py-6">
+      <div className="arena-content relative px-4 sm:px-8 py-7 sm:py-9">
         <div className="flex items-center justify-center gap-2 mb-4">
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Week {weekNumber} Matchup</span>
           <span className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${
@@ -153,7 +153,7 @@ export function MatchupScoreboard({
           </span>
         </div>
 
-        <div className="flex items-center justify-center gap-8">
+        <div className="mx-auto grid max-w-2xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 sm:gap-10">
           <div className="text-center min-w-0">
             <motion.div
               initial={{ scale: 0 }}
@@ -196,11 +196,14 @@ export function MatchupScoreboard({
             >
               {opponent.avatar_url ? <img src={opponent.avatar_url} alt={opponent.display_name} className="w-full h-full object-cover" /> : <span>{opponent.display_name.charAt(0).toUpperCase()}</span>}
             </motion.div>
-            <p className="font-semibold text-sm truncate max-w-28">{opponent.display_name}</p>
+            <p className="font-semibold text-sm truncate mx-auto max-w-full">{opponent.display_name}</p>
             <ScoreDisplay score={opponent.score} highlighted={!isScheduled && !isWinning && !isTied} />
           </div>
         </div>
 
+        {!isScheduled && user.score >= 0 && opponent.score >= 0 && user.score + opponent.score > 0 && (
+          <div className="mx-auto mt-5 flex h-2.5 max-w-lg gap-0.5 overflow-hidden rounded-full bg-muted" aria-hidden="true"><div className="bg-gradient-primary" style={{ width: (user.score / (user.score + opponent.score) * 100) + '%' }} /><div className="flex-1 bg-slate-400" /></div>
+        )}
         <motion.div
           key={gameState.label}
           initial={{ opacity: 0, y: 8 }}

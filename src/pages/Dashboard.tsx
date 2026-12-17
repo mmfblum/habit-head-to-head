@@ -21,9 +21,9 @@ import type { User, Matchup, Task } from '@/lib/mockData';
 
 function DashboardSkeleton() {
   return (
-    <div className="min-h-screen bg-background pb-24">
-      <header className="sticky top-0 z-40 bg-background/95 backdrop-blur-lg border-b border-border safe-top">
-        <div className="flex items-center justify-between px-4 py-3">
+    <div className="arena-shell min-h-screen pb-24">
+      <header className="sticky top-0 z-40 arena-header safe-top">
+        <div className="arena-content flex items-center justify-between px-4 sm:px-8 py-4">
           <div className="space-y-2">
             <Skeleton className="h-3 w-24" />
             <Skeleton className="h-5 w-32" />
@@ -34,7 +34,7 @@ function DashboardSkeleton() {
           </div>
         </div>
       </header>
-      <main className="px-4 py-4 space-y-5">
+      <main className="arena-content px-4 sm:px-8 py-5 space-y-5">
         <Skeleton className="h-56 w-full rounded-2xl" />
         <Skeleton className="h-20 w-full rounded-xl" />
         <div className="space-y-3">
@@ -197,12 +197,12 @@ export default function Dashboard() {
       : `Week ${currentWeek?.week_number ?? 1} • Season ${leagueDetails.current_season.season_number}`;
 
   return (
-    <div className="min-h-screen bg-background pb-24">
-      <header className="sticky top-0 z-40 bg-background/95 backdrop-blur-lg border-b border-border safe-top">
-        <div className="flex items-center justify-between px-4 py-3">
+    <div className="arena-shell min-h-screen pb-24">
+      <header className="sticky top-0 z-40 arena-header safe-top">
+        <div className="arena-content flex items-center justify-between px-4 sm:px-8 py-4">
           <div>
-            <p className="text-xs text-muted-foreground">{headerEyebrow}</p>
-            <h1 className="font-display font-bold text-lg">{leagueDetails.name}</h1>
+            <p className="arena-eyebrow mb-1">{headerEyebrow}</p>
+            <h1 className="font-display font-black text-2xl tracking-tight">{leagueDetails.name}</h1>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -228,7 +228,8 @@ export default function Dashboard() {
         </div>
       </header>
 
-      <main className="px-4 py-4 space-y-5">
+      <main className="arena-content px-4 sm:px-8 py-5 space-y-6">
+        <div className="flex items-end justify-between gap-3"><div><p className="arena-eyebrow">Your progress</p><h2 className="font-display text-3xl font-black tracking-tight">Make today count.</h2></div><button onClick={() => navigate('/tasks')} className="shrink-0 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-card">Log today</button></div>
         <section>
           {isSolo ? (
             <AccountabilityShareCard leagueId={leagueDetails.id} />
@@ -384,22 +385,22 @@ export default function Dashboard() {
           </div>
           {isSolo ? (
             <div className="grid grid-cols-2 gap-3">
-              <div className="card-elevated rounded-xl p-4">
+              <div className="arena-panel p-4">
                 <Target className="w-4 h-4 text-primary mb-2" />
                 <p className="score-text text-2xl">{completedCount}/{transformedTasks.length}</p>
                 <p className="text-xs text-muted-foreground mt-1">Goals hit today</p>
               </div>
-              <div className="card-elevated rounded-xl p-4">
+              <div className="arena-panel p-4">
                 <Zap className="w-4 h-4 text-secondary mb-2" />
                 <p className="score-text text-2xl">{(currentMember?.weekly_points ?? 0).toLocaleString()}</p>
                 <p className="text-xs text-muted-foreground mt-1">Week points</p>
               </div>
-              <div className="card-elevated rounded-xl p-4">
+              <div className="arena-panel p-4">
                 <CalendarDays className="w-4 h-4 text-muted-foreground mb-2" />
                 <p className="score-text text-2xl">{currentWeek?.week_number ?? 1}</p>
                 <p className="text-xs text-muted-foreground mt-1">Tracking week</p>
               </div>
-              <div className="card-elevated rounded-xl p-4">
+              <div className="arena-panel p-4">
                 <Trophy className="w-4 h-4 text-pending mb-2" />
                 <p className="score-text text-2xl">{(currentMember?.total_points ?? 0).toLocaleString()}</p>
                 <p className="text-xs text-muted-foreground mt-1">Season points</p>
@@ -407,22 +408,22 @@ export default function Dashboard() {
             </div>
           ) : isLeaderboard ? (
             <div className="grid grid-cols-2 gap-3">
-              <div className="card-elevated rounded-xl p-4">
+              <div className="arena-panel p-4">
                 <Trophy className="w-4 h-4 text-pending mb-2" />
                 <p className="score-text text-2xl">{currentMember?.total_points ? (currentMember.current_rank ? `#${currentMember.current_rank}` : '—') : '—'}</p>
                 <p className="text-xs text-muted-foreground mt-1">Season rank</p>
               </div>
-              <div className="card-elevated rounded-xl p-4">
+              <div className="arena-panel p-4">
                 <Target className="w-4 h-4 text-primary mb-2" />
                 <p className="score-text text-2xl">{weeklyRank ? `#${weeklyRank}` : '—'}</p>
                 <p className="text-xs text-muted-foreground mt-1">This week</p>
               </div>
-              <div className="card-elevated rounded-xl p-4">
+              <div className="arena-panel p-4">
                 <Zap className="w-4 h-4 text-secondary mb-2" />
                 <p className="score-text text-2xl">{(currentMember?.weekly_points ?? 0).toLocaleString()}</p>
                 <p className="text-xs text-muted-foreground mt-1">Week points</p>
               </div>
-              <div className="card-elevated rounded-xl p-4">
+              <div className="arena-panel p-4">
                 <CalendarDays className="w-4 h-4 text-muted-foreground mb-2" />
                 <p className="score-text text-2xl">{(currentMember?.total_points ?? 0).toLocaleString()}</p>
                 <p className="text-xs text-muted-foreground mt-1">Season points</p>

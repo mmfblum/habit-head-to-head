@@ -31,12 +31,12 @@ export function StatsGrid({ stats }: StatsGridProps) {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.08 }}
-            className="card-elevated rounded-xl p-4"
+            className="arena-panel p-4"
           >
             <div className={`w-8 h-8 rounded-lg ${colorClasses[stat.color]} flex items-center justify-center mb-2`}>
               <Icon className="w-4 h-4" />
             </div>
-            <p className="score-text text-xl">{stat.value}</p>
+            <p className="arena-score text-2xl">{stat.value}</p>
             <p className="text-xs text-muted-foreground">{stat.label}</p>
             {stat.subtext && (
               <p className="text-[10px] text-muted-foreground/70 mt-0.5">{stat.subtext}</p>

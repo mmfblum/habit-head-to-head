@@ -19,14 +19,30 @@ jobs:
       - name: Resolve compatible security fixes without running dependency scripts
         shell: bash
         run: |
-          # npm audit fix hit an Arborist resolver error. Regenerate from
-          # declared semver ranges instead, preserving all pinned dependencies.
+          set -euo pipefail
+          # Only remove packages if tracked app sources do not import them.
+          if git grep -nE "['\"](zod(/[^'\"]*)?|@hookform/resolvers(/[^'\"]*)?)['\"]" -- src supabase scripts; then
+            echo "Validation libraries in use: upgrade rather than remove"
+            npm pkg set dependencies.zod=4.6.7
+            npm pkg set dependencies.@hookform/resolvers="$(npm view @hookform/resolvers version)"
+          else
+            npm pkg delete dependencies.zod dependencies.@hookform/resolvers
+          fi
+          if git grep -n '@tailwindcss/typography' -- tailwind.config.ts src; then
+            npm pkg set 'overrides.@tailwindcss/typography.postcss-selector-parser=6.1.6'
+          else
+            npm pkg delete devDependencies.@tailwindcss/typography
+          fi
+          npm pkg set dependencies.@capacitor/android=8.7.1 dependencies.@capacitor/ios=8.7.1 dependencies.@capacitor/core=8.7.1 devDependencies.@capacitor/cli=8.7.1
+          TAR_VERSION="$(npm view tar version)"
+          node -e 'const v=process.argv[1].split(".").map(Number); if(v[0]!==8 || (v[1]===0 && v[2]<2)) process.exit(1)' "$TAR_VERSION"
+          npm pkg set "overrides.tar=$TAR_VERSION"
           rm package-lock.json
           npx --yes --package npm@11.6.2 npm install --package-lock-only --ignore-scripts --no-fund --no-audit
           npx --yes --package npm@11.6.2 npm ci --ignore-scripts --no-fund
-          printf 'Clean compatible lockfile regeneration\n' > audit-fix.log
+          printf 'Targeted upgrades and unused-package removal\n' > audit-fix.log
           npm audit --json > audit-after.json || true
-          node -e 'const a=require("./audit-after.json"); if(!a.metadata || a.error) process.exit(1); console.log(a.metadata.vulnerabilities)'
+          node -e 'const a=require("./audit-after.json"); if(!a.metadata || a.error) process.exit(1); console.log(a.metadata.vulnerabilities); if(a.metadata.vulnerabilities.total!==0) process.exit(1)'
           git diff --stat -- package.json package-lock.json
       - uses: actions/upload-artifact@v4
         with:

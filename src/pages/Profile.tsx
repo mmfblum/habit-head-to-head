@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useUserPrimaryLeague } from '@/hooks/useLeagueDetails';
 import { useDeleteLeague, useLeaveLeague } from '@/hooks/useLeagueActions';
+import { BetaFeedback } from '@/components/profile/BetaFeedback';
 import { TrophyCase } from '@/components/profile/TrophyCase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -118,7 +119,7 @@ export default function Profile() {
   };
 
   const handleSignOut = async () => {
-    await signOut();
+    try { await signOut(); } catch { toast.error('Could not sign out. Please try again.'); }
   };
 
   const currentMember = league?.members.find((member) => member.user_id === user?.id);
@@ -385,6 +386,8 @@ export default function Profile() {
             </Button>
           </div>
         </section>
+
+        <BetaFeedback />
 
         {league && isMember && (
           <section className="card-elevated rounded-xl p-4 space-y-4">

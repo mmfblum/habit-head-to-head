@@ -153,12 +153,12 @@ export default function League() {
         : `Season ${currentSeason.season_number}${currentWeek ? ` • Week ${currentWeek.week_number}` : ''} • ${formatLabel}`;
 
   return (
-    <div className="min-h-screen bg-background pb-24">
-      <header className="sticky top-0 z-40 bg-background/95 backdrop-blur-lg border-b border-border safe-top">
-        <div className="px-4 py-3">
-          <div className="flex items-center justify-between">
+    <div className="arena-shell min-h-screen pb-24">
+      <header className="sticky top-0 z-40 arena-header safe-top">
+        <div className="arena-content px-4 sm:px-8 py-4">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs text-muted-foreground">{headerEyebrow}</p>
+              <p className="arena-eyebrow mb-1">{headerEyebrow}</p>
               <LeagueSwitcher currentLeagueId={league.id} currentName={league.name} memberships={memberships} onSelect={selectLeague} onCreate={() => setShowCreateLeague(true)} />
             </div>
             <div className="flex items-center gap-2">
@@ -188,7 +188,8 @@ export default function League() {
         </div>
       </header>
 
-      <main className="px-4 py-4 space-y-6">
+      <main className="arena-content px-4 sm:px-8 py-5 space-y-6">
+        <div><p className="arena-eyebrow">Every day counts</p><h2 className="font-display text-3xl font-black tracking-tight">{isSolo ? 'Your season' : 'League HQ'}</h2></div>
         {isSolo && <AccountabilityShareCard leagueId={league.id} />}
         {isSolo && isActive && currentSeason && currentWeek && user?.id && (
           <SoloStatsDashboard
@@ -202,7 +203,7 @@ export default function League() {
         )}
         {!isSolo && <PunishmentSettingsCard leagueId={league.id} isAdmin={!!isAdmin} />}
         {!currentSeason && (
-          <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="card-elevated rounded-xl p-6 text-center">
+          <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="arena-panel p-6 text-center">
             <Trophy className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
             <h3 className="font-display font-semibold mb-2">Season Not Set Up</h3>
             <p className="text-sm text-muted-foreground">The league admin needs to create the first season.</p>
@@ -312,7 +313,7 @@ export default function League() {
               </span>
             </div>
 
-            <div className="card-elevated rounded-xl overflow-hidden divide-y divide-border">
+            <div className="arena-panel overflow-hidden divide-y divide-border">
               {weeklySorted.map((member, index) => {
                 const rank = getWeeklyRank(member);
                 const gap = weeklyLeaderScore - member.weekly_points;
@@ -334,7 +335,7 @@ export default function League() {
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="score-text text-xl">{member.weekly_points.toLocaleString()}</p>
+                      <p className="arena-score text-2xl">{member.weekly_points.toLocaleString()}</p>
                       <p className="text-[10px] text-muted-foreground">week pts</p>
                     </div>
                   </div>
@@ -361,7 +362,7 @@ export default function League() {
                 Week {currentWeek.week_number} Matchups
               </h2>
             </div>
-            <div className="card-elevated rounded-xl overflow-hidden divide-y divide-border">
+            <div className="arena-panel overflow-hidden divide-y divide-border">
               {weekMatchups.map((matchup, index) => {
                 const user1 = league.members.find((member) => member.user_id === matchup.user1_id);
                 const user2 = league.members.find((member) => member.user_id === matchup.user2_id);
@@ -428,6 +429,7 @@ export default function League() {
               </div>
             ) : (
               <div className="space-y-2">
+                <div className="flex justify-between px-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground"><span>Rank / player</span><span>{isLeaderboard ? 'Championship points' : 'Season points'}</span></div>
                 {sortedMembers.map((member, index) => (
                   <LeaderboardRow
                     key={member.id}
@@ -444,7 +446,7 @@ export default function League() {
         )}
 
         {isLiveWeek && currentSeason && currentWeek && (
-          <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="card-elevated rounded-xl p-4">
+          <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="arena-panel p-4">
             <div className="flex items-center justify-between mb-3">
               <span className="text-sm font-semibold">Season Progress</span>
               <span className="text-xs text-muted-foreground">Week {currentWeek.week_number} of {currentSeason.weeks_count}</span>

@@ -38,8 +38,8 @@ export function LeaderboardRow({
   competitionFormat = 'head_to_head',
 }: LeaderboardRowProps) {
   const getRankDisplay = () => {
-    if (user.rank === 1) return <Crown className="w-5 h-5 text-pending" />;
-    return <span className="font-bold text-muted-foreground">{user.rank}</span>;
+    if (user.rank === 1) return <span aria-label="Rank 1" className="flex flex-col items-center text-pending"><Crown className="w-4 h-4" /><span className="text-[10px] font-bold">1</span></span>;
+    return <span className="arena-score text-lg text-muted-foreground">{user.rank}</span>;
   };
 
   const getStreakIndicator = () => {
@@ -55,8 +55,8 @@ export function LeaderboardRow({
       initial={{ opacity: 0, x: -20 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ delay: index * 0.05 }}
-      className={`flex items-center gap-3 p-3 rounded-xl transition-colors ${
-        isCurrentUser ? 'bg-primary/10 ring-1 ring-primary/30' : isLowestScorer ? 'bg-loss/10' : user.rank === 1 ? 'bg-pending/10' : 'hover:bg-muted/50'
+      className={`arena-row flex items-center gap-3 px-3 py-3.5 rounded-xl transition-colors ${
+        isCurrentUser ? 'arena-row-current' : isLowestScorer ? 'border-loss/25' : user.rank === 1 ? 'arena-row-leader' : ''
       }`}
     >
       <div className="w-8 h-8 flex items-center justify-center">{getRankDisplay()}</div>
@@ -71,7 +71,7 @@ export function LeaderboardRow({
         <p className="text-xs text-muted-foreground">{competitionFormat === 'leaderboard' ? `${user.weeklyScore.toLocaleString()} raw pts this week` : `${record} ${user.ties > 0 ? 'W-L-T' : 'W-L'}`}</p>
       </div>
       <div className="text-right">
-        <p className="score-text text-lg">{user.seasonScore.toLocaleString()}</p>
+        <p className="arena-score text-2xl">{user.seasonScore.toLocaleString()}</p>
         <p className="text-xs text-muted-foreground">{competitionFormat === 'leaderboard' ? 'champ pts' : `${user.weeklyScore.toLocaleString()} this week`}</p>
       </div>
     </motion.div>

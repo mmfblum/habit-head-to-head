@@ -6,11 +6,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { useCreateLeague, useCreateSeason, useConfigureSeasonTasks } from '@/hooks/useLeagues';
+import { useCreateLeagueSetup, useConfigureSeasonTasks } from '@/hooks/useLeagues';
 import type { LeagueGameFormat } from '@/hooks/useLeagues';
 import { useStartSeason } from '@/hooks/useSeasonActions';
 import { useTaskTemplatesByCategory, type TaskTemplate } from '@/hooks/useTaskTemplates';
 import { toast } from 'sonner';
+import { getPublicAppUrl } from '@/lib/publicUrl';
 import { TaskSelectionGrid } from './TaskSelectionGrid';
 import { type TaskConfigOverrides, getInitialConfig } from './TaskConfigurationPanel';
 import { DifficultyQuickStart, type StarterPackId, STARTER_PACKS } from './DifficultyQuickStart';
@@ -58,8 +59,7 @@ export function CreateLeagueWizard({ onClose }: { onClose: () => void }) {
   const [createdLeague, setCreatedLeague] = useState<{ id: string; invite_code: string | null } | null>(null);
   const [createdSeason, setCreatedSeason] = useState<{ id: string } | null>(null);
 
-  const createLeague = useCreateLeague();
-  const createSeason = useCreateSeason();
+  const createLeague = useCreateLeagueSetup();
   const configureTasks = useConfigureSeasonTasks();
   const startSeason = useStartSeason();
   const { groupedTemplates, isLoading: tasksLoading } = useTaskTemplatesByCategory();
@@ -133,25 +133,16 @@ export function CreateLeagueWizard({ onClose }: { onClose: () => void }) {
     }
 
     try {
-      const league = await createLeague.mutateAsync({
-        name: formData.name,
-        description: formData.description,
-        gameFormat: formData.gameFormat,
-      });
-
-      const season = await createSeason.mutateAsync({
-        leagueId: league.id,
-        name: 'Season 1',
-        weeksCount: formData.weeksCount,
-        startDate: new Date(),
-      });
-
       const taskConfigArray = Array.from(classic.entries()).map(([taskId, config], index) => ({
         task_template_id: taskId,
         display_order: index,
         config_overrides: serializeConfig(config),
       }));
-      await configureTasks.mutateAsync({ seasonId: season.id, taskConfigs: taskConfigArray });
+      const { league, season } = await createLeague.mutateAsync({
+        name: formData.name, description: formData.description,
+        gameFormat: formData.gameFormat, weeksCount: formData.weeksCount,
+        taskConfigs: taskConfigArray,
+      });
 
       setCreatedLeague(league);
       setCreatedSeason(season);
@@ -168,7 +159,7 @@ export function CreateLeagueWizard({ onClose }: { onClose: () => void }) {
       toast.success('League created. Classic Zrizin is already set up.');
     } catch (error) {
       console.error(error);
-      toast.error('Failed to create league');
+      toast.error(error instanceof Error ? error.message : 'Failed to create league');
     }
   };
 
@@ -248,16 +239,20 @@ export function CreateLeagueWizard({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const copyInviteCode = () => {
+  const copyInviteCode = async () => {
     if (!createdLeague?.invite_code) return;
-    navigator.clipboard.writeText(createdLeague.invite_code);
-    toast.success('Invite code copied!');
+    try {
+      await navigator.clipboard.writeText(createdLeague.invite_code);
+      toast.success('Invite code copied!');
+    } catch {
+      toast.info('Select and copy the invite code shown above.');
+    }
   };
 
   const shareInvite = async () => {
     if (createdLeague?.invite_code && navigator.share) {
       try {
-        const inviteUrl = `${window.location.origin}/?join=${encodeURIComponent(createdLeague.invite_code)}`;
+        const inviteUrl = getPublicAppUrl(`/?join=${encodeURIComponent(createdLeague.invite_code)}`);
         await navigator.share({
           title: `Join ${formData.name} on Zrizin`,
           text: 'Tap the link to join my Zrizin league.',
@@ -266,8 +261,13 @@ export function CreateLeagueWizard({ onClose }: { onClose: () => void }) {
       } catch {
         copyInviteCode();
       }
-    } else {
-      copyInviteCode();
+    } else if (createdLeague?.invite_code) {
+      try {
+        await navigator.clipboard.writeText(getPublicAppUrl(`/?join=${encodeURIComponent(createdLeague.invite_code)}`));
+        toast.success('Invitation link copied!');
+      } catch {
+        await copyInviteCode();
+      }
     }
   };
 
@@ -429,8 +429,8 @@ export function CreateLeagueWizard({ onClose }: { onClose: () => void }) {
                   </div>
                 </div>
 
-                <Button onClick={handleDetailsSubmit} className="w-full" size="lg" disabled={createLeague.isPending || createSeason.isPending || configureTasks.isPending || tasksLoading}>
-                  {createLeague.isPending || createSeason.isPending || configureTasks.isPending ? 'Creating...' : isSolo ? 'Choose My Goals' : 'Create League'}
+                <Button onClick={handleDetailsSubmit} className="w-full" size="lg" disabled={createLeague.isPending || configureTasks.isPending || tasksLoading}>
+                  {createLeague.isPending || configureTasks.isPending ? 'Creating...' : isSolo ? 'Choose My Goals' : 'Create League'}
                   <ChevronRight className="w-4 h-4 ml-1" />
                 </Button>
               </motion.div>

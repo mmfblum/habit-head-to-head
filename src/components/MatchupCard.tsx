@@ -86,7 +86,7 @@ export function MatchupCard({ matchup, compact = false, weekStartDate, weekEndDa
       animate={{ opacity: 1, y: 0 }}
       whileTap={onClick ? { scale: 0.99 } : undefined}
       onClick={onClick}
-      className={`matchup-card w-full text-left ${onClick ? 'cursor-pointer' : 'cursor-default'}`}
+      className={`arena-feature relative overflow-hidden rounded-2xl w-full text-left p-5 sm:p-7 ${onClick ? 'cursor-pointer' : 'cursor-default'}`}
     >
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
@@ -109,7 +109,7 @@ export function MatchupCard({ matchup, compact = false, weekStartDate, weekEndDa
 
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
-          <p className={`font-display font-bold text-lg ${
+          <p className={`font-display font-black text-xl sm:text-2xl tracking-tight ${
             status === 'upcoming' ? 'text-secondary' : isWinning ? 'text-primary' : isTied ? '' : 'text-loss'
           }`}>
             {gameMessage}
@@ -125,7 +125,7 @@ export function MatchupCard({ matchup, compact = false, weekStartDate, weekEndDa
             <Avatar value={user.avatar} alt={user.username} />
           </div>
           <p className="font-semibold text-sm truncate">You</p>
-          <p className={`score-text text-3xl mt-1 ${status !== 'upcoming' && isWinning ? 'text-primary' : ''}`}>
+          <p className={`arena-score text-[clamp(2rem,7vw,3.5rem)] mt-1 ${status !== 'upcoming' && isWinning ? 'text-primary' : ''}`}>
             {userScore.toLocaleString()}
           </p>
           {!compact && <p className="text-xs text-muted-foreground mt-1">{user.wins}-{user.losses}</p>}
@@ -145,11 +145,11 @@ export function MatchupCard({ matchup, compact = false, weekStartDate, weekEndDa
         </div>
 
         <div className="flex-1 text-center min-w-0">
-          <div className="w-12 h-12 rounded-xl bg-loss/10 mx-auto mb-2 flex items-center justify-center text-2xl overflow-hidden">
+          <div className="w-12 h-12 rounded-xl bg-muted mx-auto mb-2 flex items-center justify-center text-2xl overflow-hidden">
             <Avatar value={opponent.avatar} alt={opponent.username} />
           </div>
           <p className="font-semibold text-sm truncate">{opponent.username}</p>
-          <p className={`score-text text-3xl mt-1 ${status !== 'upcoming' && !isWinning && !isTied ? 'text-loss' : ''}`}>
+          <p className={`arena-score text-[clamp(2rem,7vw,3.5rem)] mt-1 ${status !== 'upcoming' && !isWinning && !isTied ? 'text-loss' : ''}`}>
             {opponentScore.toLocaleString()}
           </p>
           {!compact && <p className="text-xs text-muted-foreground mt-1">{opponent.wins}-{opponent.losses}</p>}
@@ -158,9 +158,9 @@ export function MatchupCard({ matchup, compact = false, weekStartDate, weekEndDa
 
       {status !== 'upcoming' && (
         <div className="mt-4">
-          <div className="h-2 bg-muted rounded-full overflow-hidden flex">
+          <div className="h-2.5 bg-muted rounded-full overflow-hidden flex gap-0.5">
             <motion.div className="bg-gradient-primary" animate={{ width: `${userShare}%` }} transition={{ duration: 0.45, ease: 'easeOut' }} />
-            <motion.div className="bg-loss/60" animate={{ width: `${opponentShare}%` }} transition={{ duration: 0.45, ease: 'easeOut' }} />
+            <motion.div className="bg-slate-400" animate={{ width: `${opponentShare}%` }} transition={{ duration: 0.45, ease: 'easeOut' }} />
           </div>
         </div>
       )}

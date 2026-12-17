@@ -1,0 +1,47 @@
+name: Zrizin browser smoke test
+on:
+  push:
+    branches: ['agent/new-year-beta-hardening', main]
+  pull_request:
+    branches: [main, zrizin-test]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start disposable Supabase and Mailpit
+        run: supabase start
+      - name: Install app and pinned browser harness
+        run: |
+          npm ci
+          npm install --prefix "$RUNNER_TEMP/zrizin-browser" --ignore-scripts --no-save --no-package-lock playwright@1.58.2
+          "$RUNNER_TEMP/zrizin-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Run local auth and two-player browser smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Read only the local public key, never print admin credentials.
+          VITE_LOCAL_SUPABASE_KEY="$(supabase status -o json | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const x=JSON.parse(s);const k=x.PUBLISHABLE_KEY||x.ANON_KEY;if(!k)process.exit(1);process.stdout.write(k)})')"
+          export VITE_LOCAL_SUPABASE_KEY VITE_LOCAL_SUPABASE_URL=http://127.0.0.1:54321
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/zrizin-browser/node_modules/playwright/index.mjs"
+          npm run dev -- --host 127.0.0.1 > "$RUNNER_TEMP/zrizin-dev.log" 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/auth >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8080/auth >/dev/null
+          node scripts/beta-browser-smoke.mjs
+      - name: Stop disposable stack
+        if: always()
+        run: supabase stop --no-backup
