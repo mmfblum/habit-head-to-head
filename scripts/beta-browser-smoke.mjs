@@ -6,9 +6,9 @@ const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).h
 const origin = 'http://127.0.0.1:8080';
 const mailpit = 'http://127.0.0.1:54324';
 const id = randomUUID().slice(0, 8);
-const first = { email: 'owner-' + id + '@zrizin.test', password: 'ZrizinLocalTest#42', name: 'Browser Owner' };
-const second = { email: 'friend-' + id + '@zrizin.test', password: 'ZrizinLocalTest#43', name: 'Browser Friend' };
-const updatedPassword = 'ZrizinLocalTest#44';
+const first = { email: 'owner-' + id + '@zrizin.test', password: 'Zri#42a', name: 'Browser Owner' };
+const second = { email: 'friend-' + id + '@zrizin.test', password: 'Zri#43b', name: 'Browser Friend' };
+const updatedPassword = 'Zri#44c';
 const leagueName = 'Browser Smoke ' + id;
 const usedMessages = new Set();
 

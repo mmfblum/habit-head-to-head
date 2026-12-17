@@ -6,7 +6,8 @@ verify_jwt = false
 # Local email integration testing only. Do not push local Auth configuration
 # into the hosted beta; set hosted Site URL, redirect allowlist and SMTP there.
 [auth]
-minimum_password_length = 12
+minimum_password_length = 7
+password_requirements = "lower_upper_letters_digits_symbols"
 site_url = "http://127.0.0.1:8080"
 additional_redirect_urls = ["http://127.0.0.1:8080/**", "http://localhost:8080/**"]
 

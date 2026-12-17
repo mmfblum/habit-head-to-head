@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Trophy, Zap, Users, ArrowLeft, Mail, CheckCircle2, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
+import { MIN_PASSWORD_LENGTH, PASSWORD_REQUIREMENTS, meetsPasswordRequirements } from '@/lib/passwordPolicy';
 
 type AuthMode = 'signin' | 'signup' | 'forgot' | 'reset' | 'verify-email' | 'verified';
 
@@ -64,8 +65,8 @@ export default function Auth() {
     const password = formData.get('password') as string;
     const displayName = formData.get('displayName') as string;
 
-    if (password.length < 12) {
-      toast.error('Password must be at least 12 characters');
+    if (!meetsPasswordRequirements(password)) {
+      toast.error(PASSWORD_REQUIREMENTS);
       setIsLoading(false);
       return;
     }
@@ -119,8 +120,8 @@ export default function Auth() {
       return;
     }
 
-    if (password.length < 12) {
-      toast.error('Password must be at least 12 characters');
+    if (!meetsPasswordRequirements(password)) {
+      toast.error(PASSWORD_REQUIREMENTS);
       setIsLoading(false);
       return;
     }
@@ -209,11 +210,11 @@ export default function Auth() {
         </motion.div>
         <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.1 }} className="w-full max-w-md">
           <Card className="border-border/50 shadow-elevated">
-            <CardHeader><CardTitle className="font-display">Set New Password</CardTitle><CardDescription>Enter your new password below</CardDescription></CardHeader>
+            <CardHeader><CardTitle className="font-display">Set New Password</CardTitle><CardDescription>{PASSWORD_REQUIREMENTS}</CardDescription></CardHeader>
             <CardContent>
               <form onSubmit={handleUpdatePassword} className="space-y-4">
-                <div className="space-y-2"><Label htmlFor="new-password">New Password</Label><Input id="new-password" name="password" type="password" autoComplete="new-password" placeholder="••••••••" minLength={12} required /></div>
-                <div className="space-y-2"><Label htmlFor="confirm-password">Confirm Password</Label><Input id="confirm-password" name="confirmPassword" type="password" autoComplete="new-password" placeholder="••••••••" minLength={12} required /></div>
+                <div className="space-y-2"><Label htmlFor="new-password">New Password</Label><Input id="new-password" name="password" type="password" autoComplete="new-password" placeholder="••••••••" minLength={MIN_PASSWORD_LENGTH} required /></div>
+                <div className="space-y-2"><Label htmlFor="confirm-password">Confirm Password</Label><Input id="confirm-password" name="confirmPassword" type="password" autoComplete="new-password" placeholder="••••••••" minLength={MIN_PASSWORD_LENGTH} required /></div>
                 <Button type="submit" className="w-full" disabled={isLoading}>{isLoading ? 'Updating...' : 'Update Password'}</Button>
               </form>
             </CardContent>
@@ -308,7 +309,7 @@ export default function Auth() {
                 <form onSubmit={handleSignUp} className="space-y-4">
                   <div className="space-y-2"><Label htmlFor="signup-name">Display Name</Label><Input id="signup-name" name="displayName" type="text" placeholder="Your name" required /></div>
                   <div className="space-y-2"><Label htmlFor="signup-email">Email</Label><Input id="signup-email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required /></div>
-                  <div className="space-y-2"><Label htmlFor="signup-password">Password</Label><Input id="signup-password" name="password" type="password" autoComplete="new-password" placeholder="••••••••" minLength={12} required /><p className="text-xs text-muted-foreground">Must be at least 12 characters</p></div>
+                  <div className="space-y-2"><Label htmlFor="signup-password">Password</Label><Input id="signup-password" name="password" type="password" autoComplete="new-password" placeholder="••••••••" minLength={MIN_PASSWORD_LENGTH} required /><p className="text-xs text-muted-foreground">{PASSWORD_REQUIREMENTS}</p></div>
                   <Button type="submit" className="w-full" disabled={isLoading}>{isLoading ? 'Creating account...' : 'Create Account'}</Button>
                 </form>
               </CardContent>
