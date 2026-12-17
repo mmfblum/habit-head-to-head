@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/LoadError';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -34,14 +35,14 @@ export default function Matchup() {
   const navigate = useNavigate();
   const { user: authUser } = useAuth();
   const queryClient = useQueryClient();
-  const { data: leagueDetails, isLoading: leagueLoading } = useUserPrimaryLeague();
+  const { data: leagueDetails, isLoading: leagueLoading, error: leagueError, refetch: retryLeague } = useUserPrimaryLeague();
   const [tauntOpen, setTauntOpen] = useState(false);
   const [customTaunt, setCustomTaunt] = useState('');
 
   const currentWeek = leagueDetails?.current_week;
   const members = leagueDetails?.members || [];
   const currentMember = members.find((member) => member.user_id === authUser?.id);
-  const { data: scheduledMatchup, isLoading: matchupLoading } = useCurrentMatchup(currentWeek?.id);
+  const { data: scheduledMatchup, isLoading: matchupLoading, error: matchupError, refetch: retryMatchup } = useCurrentMatchup(currentWeek?.id);
   const opponentId = scheduledMatchup
     ? scheduledMatchup.user1_id === authUser?.id ? scheduledMatchup.user2_id : scheduledMatchup.user1_id
     : undefined;
@@ -53,7 +54,7 @@ export default function Matchup() {
   const isScheduled = scheduledMatchup?.status === 'scheduled';
   const canShowGameData = isLiveGame || isFinal;
 
-  const { data: scoresMap, isLoading: scoresLoading } = useMatchupScores(currentWeek?.id, userIds);
+  const { data: scoresMap, isLoading: scoresLoading, error: scoresError, refetch: retryScores } = useMatchupScores(currentWeek?.id, userIds);
   const { data: activityEvents, isLoading: activityLoading, setIsAtTop } = useMatchupActivity({
     weekId: canShowGameData ? currentWeek?.id : undefined,
     userIds,
@@ -103,6 +104,7 @@ export default function Matchup() {
     onError: (error: Error) => toast.error(error.message || 'Could not send taunt'),
   });
 
+  if (leagueError || matchupError || scoresError) return <div className="min-h-screen px-4 py-12 pb-24"><LoadError label="your matchup" onRetry={() => { void retryLeague(); if (currentWeek?.id) void retryMatchup(); if (currentWeek?.id && userIds.length === 2) void retryScores(); }} /></div>;
   const isLoading = leagueLoading || matchupLoading || scoresLoading;
   if (isLoading) return <div className="min-h-screen bg-background pb-24"><div className="p-4 space-y-4"><Skeleton className="h-48 w-full rounded-xl" /><Skeleton className="h-12 w-full" /><Skeleton className="h-64 w-full rounded-xl" /></div></div>;
 

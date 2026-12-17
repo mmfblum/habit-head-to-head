@@ -2,9 +2,11 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./hooks/useAuth";
 import { BottomNav } from "./components/BottomNav";
+import { JoinLeagueDialog } from "./components/league/JoinLeagueDialog";
+import { LoadError } from "./components/LoadError";
 import { NativePushPrompt } from "./components/NativePushPrompt";
 import Index from "./pages/Index";
 import Tasks from "./pages/Tasks";
@@ -52,6 +54,9 @@ function AuthRoute() {
 
 function LeagueGate({ children }: { children: React.ReactNode }) {
   const { data: leagues, isLoading, isError, refetch } = useUserLeagues();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const inviteCode = new URLSearchParams(location.search).get('join')?.trim() || '';
 
   if (isLoading) {
     return (
@@ -79,11 +84,11 @@ function LeagueGate({ children }: { children: React.ReactNode }) {
     return <Onboarding />;
   }
 
-  return <>{children}</>;
+  return <>{children}{inviteCode && <JoinLeagueDialog open initialCode={inviteCode} onOpenChange={(open) => { if (!open) { const params = new URLSearchParams(location.search); params.delete('join'); navigate({ pathname: location.pathname, search: params.toString() }, { replace: true }); } }} />}</>;
 }
 
 function HeadToHeadOnly({ children }: { children: React.ReactNode }) {
-  const { data: league, isLoading } = useUserPrimaryLeague();
+  const { data: league, isLoading, error, refetch } = useUserPrimaryLeague();
 
   if (isLoading) {
     return (
@@ -93,6 +98,7 @@ function HeadToHeadOnly({ children }: { children: React.ReactNode }) {
     );
   }
 
+  if (error) return <div className="p-4"><LoadError label="your league" onRetry={() => { void refetch(); }} /></div>;
   if (league?.game_format && league.game_format !== 'head_to_head') {
     return <Navigate to="/league" replace />;
   }

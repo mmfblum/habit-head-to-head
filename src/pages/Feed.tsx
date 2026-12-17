@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/LoadError';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
@@ -40,7 +41,7 @@ function isImageUrl(value: string | null): boolean { return !!value && (value.st
 export default function Feed() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const { data: league } = useUserPrimaryLeague();
+  const { data: league, isLoading: leagueLoading, error: leagueError, refetch: retryLeague } = useUserPrimaryLeague();
   const leagueId = league?.id;
   const queryKey = ['league-events', leagueId];
   const reactionKey = ['feed-reactions', leagueId];
@@ -48,7 +49,7 @@ export default function Feed() {
   const [expandedComments, setExpandedComments] = useState<Record<string, boolean>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});
 
-  const { data: entries = [], isLoading } = useQuery({
+  const { data: entries = [], isLoading, error: feedError, refetch: retryFeed } = useQuery({
     queryKey,
     enabled: !!leagueId,
     queryFn: async (): Promise<FeedEntry[]> => {
@@ -159,7 +160,7 @@ export default function Feed() {
       <header className="sticky top-0 z-40 bg-background/95 backdrop-blur-lg border-b border-border safe-top"><div className="px-4 py-3"><p className="text-xs text-muted-foreground">{league?.name || 'Your league'}</p><h1 className="font-display font-bold text-xl">League Feed</h1></div></header>
       <main className="px-4 py-4">
         <div className="mb-4"><p className="text-sm font-semibold">League moments</p><p className="text-xs text-muted-foreground">Scores, books, Power Plays, taunts, punishments and the moments worth talking about.</p></div>
-        {isLoading ? <div className="space-y-3">{[1,2,3,4].map((item)=><Skeleton key={item} className="h-24 rounded-xl" />)}</div> : entries.length === 0 ? (
+        {leagueError || feedError ? <LoadError label="your league feed" onRetry={() => { void retryLeague(); if (leagueId) void retryFeed(); }} /> : leagueLoading || isLoading ? <div className="space-y-3">{[1,2,3,4].map((item)=><Skeleton key={item} className="h-24 rounded-xl" />)}</div> : entries.length === 0 ? (
           <div className="card-elevated rounded-xl py-12 text-center text-muted-foreground"><Activity className="w-8 h-8 mx-auto mb-3 opacity-50" /><p className="text-sm font-medium">Quiet league so far</p><p className="text-xs mt-1">The first score or taunt will show up here.</p></div>
         ) : <div className="space-y-3">{entries.map((entry) => {
           const isTaunt=entry.kind==='taunt'; const isScore=entry.kind==='score'; const initials=entry.title.charAt(0).toUpperCase(); const entryReactions=reactions.filter((reaction)=>reaction.event_key===entry.id); const myReaction=entryReactions.find((reaction)=>reaction.user_id===user?.id)?.emoji; const entryComments=comments.filter((comment)=>comment.event_key===entry.id); const commentsOpen=expandedComments[entry.id] || entryComments.length>0; const draft=drafts[entry.id] || '';

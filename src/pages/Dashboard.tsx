@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/LoadError';
 import { motion } from 'framer-motion';
 import { MatchupCard } from '@/components/MatchupCard';
 import { QuickStats } from '@/components/StatsGrid';
@@ -54,7 +55,7 @@ function Avatar({ value, alt }: { value: string; alt: string }) {
 export default function Dashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { data: leagueDetails, isLoading: leagueLoading } = useUserPrimaryLeague();
+  const { data: leagueDetails, isLoading: leagueLoading, error: leagueError, refetch: retryLeague } = useUserPrimaryLeague();
   const { data: notifications = [] } = useNotifications();
 
   const isLeaderboard = leagueDetails?.game_format === 'leaderboard';
@@ -62,18 +63,18 @@ export default function Dashboard() {
   const isHeadToHead = leagueDetails?.game_format === 'head_to_head';
   const currentWeek = leagueDetails?.current_week;
   const weekPhase = getCompetitionWeekPhase(currentWeek?.start_date, currentWeek?.end_date);
-  const { data: scheduledMatchup, isLoading: matchupLoading } = useCurrentMatchup(
+  const { data: scheduledMatchup, isLoading: matchupLoading, error: matchupError, refetch: retryMatchup } = useCurrentMatchup(
     isHeadToHead ? currentWeek?.id : undefined
   );
 
   const hasActiveSeason = leagueDetails?.current_season?.status === 'active';
   const isLiveWeek = hasActiveSeason && weekPhase === 'live';
   const seasonId = isLiveWeek ? leagueDetails?.current_season?.id : undefined;
-  const { data: realTasks = [], isLoading: tasksLoading } = useTasksWithCheckins(seasonId, new Date());
+  const { data: realTasks = [], isLoading: tasksLoading, error: tasksError, refetch: retryTasks } = useTasksWithCheckins(seasonId, new Date());
   const unreadCount = notifications.filter((notification) => !notification.read_at).length;
 
   if (leagueLoading || (isHeadToHead && matchupLoading)) return <DashboardSkeleton />;
-  if (!leagueDetails) return <DashboardSkeleton />;
+  if (leagueError || matchupError || tasksError || !leagueDetails) return <div className="min-h-screen px-4 py-12 pb-24"><LoadError label="your dashboard" onRetry={() => { void retryLeague(); if (currentWeek?.id && isHeadToHead) void retryMatchup(); if (seasonId) void retryTasks(); }} /></div>;
 
   const currentMember = leagueDetails.members.find((member) => member.user_id === user?.id);
   const opponentId = scheduledMatchup

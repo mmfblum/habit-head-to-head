@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
+import { getLocalISODate } from '@/lib/date';
 import type { Tables } from '@/integrations/supabase/types';
 
 export type League = Tables<'leagues'>;
@@ -74,6 +75,8 @@ export function useCreateLeague() {
         queryClient.setQueryData(['selected-league', user.id], league.id);
       }
       await queryClient.invalidateQueries({ queryKey: ['user-leagues'], exact: false });
+      await queryClient.invalidateQueries({ queryKey: ['user-league-memberships'] });
+      await queryClient.invalidateQueries({ queryKey: ['league-details'] });
       await queryClient.refetchQueries({ queryKey: ['user-leagues'] });
     },
   });
@@ -97,13 +100,14 @@ export function useCreateSeason() {
       const endDate = new Date(startDate);
       endDate.setDate(endDate.getDate() + weeksCount * 7);
 
-      const { data: existingSeasons } = await supabase
+      const { data: existingSeasons, error: seasonsError } = await supabase
         .from('seasons')
         .select('season_number')
         .eq('league_id', leagueId)
         .order('season_number', { ascending: false })
         .limit(1);
 
+      if (seasonsError) throw seasonsError;
       const seasonNumber = (existingSeasons?.[0]?.season_number ?? 0) + 1;
 
       const { data: season, error } = await supabase
@@ -113,8 +117,8 @@ export function useCreateSeason() {
           name,
           season_number: seasonNumber,
           weeks_count: weeksCount,
-          start_date: startDate.toISOString().split('T')[0],
-          end_date: endDate.toISOString().split('T')[0],
+          start_date: getLocalISODate(startDate),
+          end_date: getLocalISODate(endDate),
           status: 'draft',
         })
         .select()
@@ -158,7 +162,7 @@ export function useConfigureSeasonTasks() {
         season_id: seasonId,
         task_template_id: config.task_template_id,
         config_overrides: config.config_overrides || {},
-        max_daily_points: config.max_daily_points || 100,
+        max_daily_points: config.max_daily_points ?? 100,
         display_order: config.display_order,
         is_enabled: true,
       }));

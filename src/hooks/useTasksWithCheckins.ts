@@ -84,7 +84,7 @@ export function useSubmitCheckin() {
       if (!user?.id) throw new Error('Must be logged in');
 
       const checkinDate = format(date ?? new Date(), 'yyyy-MM-dd');
-      const { data: existing } = await supabase
+      const { data: existing, error: lookupError } = await supabase
         .from('daily_checkins')
         .select('id')
         .eq('task_instance_id', taskInstanceId)
@@ -92,6 +92,7 @@ export function useSubmitCheckin() {
         .eq('checkin_date', checkinDate)
         .maybeSingle();
 
+      if (lookupError) throw lookupError;
       const baseData: Record<string, unknown> = { updated_at: new Date().toISOString() };
       if (value.boolean_value !== undefined) baseData.boolean_value = value.boolean_value;
       if (value.numeric_value !== undefined) baseData.numeric_value = value.numeric_value;
@@ -142,6 +143,8 @@ export function useSubmitCheckin() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tasks-with-checkins'] });
       queryClient.invalidateQueries({ queryKey: ['weekly-scores'] });
+      queryClient.invalidateQueries({ queryKey: ['league-details'] });
+      queryClient.invalidateQueries({ queryKey: ['league-events'] });
       queryClient.invalidateQueries({ queryKey: ['current-matchup'] });
       queryClient.invalidateQueries({ queryKey: ['matchup-activity'] });
       queryClient.invalidateQueries({ queryKey: ['task-breakdown'] });

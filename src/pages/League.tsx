@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/LoadError';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
@@ -26,7 +27,7 @@ import { LeaderboardConsequenceCard } from '@/components/leaderboard/Leaderboard
 export default function League() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { data: league, isLoading, error, leagueId, memberships, selectLeague } = useUserPrimaryLeague();
+  const { data: league, isLoading, error, refetch, leagueId, memberships, selectLeague } = useUserPrimaryLeague();
   const { data: isAdmin } = useIsLeagueAdmin(leagueId);
   const [showManageTasks, setShowManageTasks] = useState(false);
   const [showInitialSetup, setShowInitialSetup] = useState(false);
@@ -52,7 +53,9 @@ export default function League() {
     );
   }
 
-  if (error || !league) {
+  if (error) return <div className="min-h-screen px-4 py-12 pb-24"><LoadError label="your league" onRetry={() => { void refetch(); }} /></div>;
+
+  if (!league) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="text-center max-w-sm">
