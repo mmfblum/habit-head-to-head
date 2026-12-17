@@ -4,8 +4,8 @@
   "description": "Head-to-head productivity leagues",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0a0f1a",
-  "theme_color": "#0a0f1a",
+  "background_color": "#f5f7fa",
+  "theme_color": "#f5f7fa",
   "orientation": "portrait",
   "icons": [
     {

@@ -7,7 +7,52 @@
 /* Fantasy Productivity - Sports-Inspired Design System */
 
 @layer base {
-  :root {
+  :root, .light {
+    color-scheme: light;
+    --background: 210 33% 97%;
+    --foreground: 222 37% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 37% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 37% 15%;
+    --primary: 158 72% 28%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 72% 43%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 215 26% 91%;
+    --muted-foreground: 215 20% 36%;
+    --accent: 174 49% 89%;
+    --accent-foreground: 175 70% 21%;
+    --destructive: 0 73% 43%;
+    --destructive-foreground: 0 0% 100%;
+    --win: 158 72% 28%;
+    --loss: 0 73% 43%;
+    --pending: 36 90% 29%;
+    --streak: 24 90% 35%;
+    --border: 215 24% 86%;
+    --input: 215 24% 83%;
+    --ring: 158 72% 28%;
+    --radius: 0.875rem;
+    --gradient-primary: linear-gradient(135deg, hsl(158 72% 28%), hsl(178 75% 27%));
+    --gradient-card: linear-gradient(180deg, #fff, hsl(210 33% 98%));
+    --gradient-hero: linear-gradient(135deg, hsl(220 72% 43%), hsl(204 78% 40%));
+    --gradient-gold: linear-gradient(135deg, hsl(36 90% 29%), hsl(24 90% 35%));
+    --gradient-score: linear-gradient(90deg, hsl(158 72% 28% / 0.12), transparent);
+    --shadow-glow: 0 3px 12px hsl(158 72% 28% / 0.12);
+    --shadow-card: 0 2px 12px hsl(222 37% 15% / 0.07);
+    --shadow-elevated: 0 8px 32px hsl(222 37% 15% / 0.13);
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 222 37% 15%;
+    --sidebar-primary: 158 72% 28%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 215 26% 91%;
+    --sidebar-accent-foreground: 222 37% 15%;
+    --sidebar-border: 215 24% 86%;
+    --sidebar-ring: 158 72% 28%;
+  }
+
+  .dark {
+    color-scheme: dark;
     /* Dark sports theme - primary palette */
     --background: 222 47% 6%;
     --foreground: 210 40% 98%;
@@ -56,7 +101,7 @@
     --gradient-score: linear-gradient(90deg, hsl(142 76% 46% / 0.2) 0%, hsl(142 76% 46% / 0) 100%);
 
     /* Shadows */
-    --shadow-glow: 0 0 30px hsl(142 76% 46% / 0.3);
+    --shadow-glow: 0 0 30px hsl(var(--primary) / 0.18);
     --shadow-card: 0 4px 24px hsl(222 47% 3% / 0.5);
     --shadow-elevated: 0 8px 40px hsl(222 47% 3% / 0.7);
 
@@ -71,28 +116,6 @@
     --sidebar-ring: 142 76% 46%;
   }
 
-  /* Light mode - keeping for compatibility but app is dark-first */
-  .light {
-    --background: 0 0% 100%;
-    --foreground: 222 47% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 142 76% 36%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 243 75% 59%;
-    --secondary-foreground: 0 0% 100%;
-    --muted: 220 14% 96%;
-    --muted-foreground: 220 9% 46%;
-    --accent: 186 100% 42%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 142 76% 36%;
-  }
 }
 
 @layer base {
@@ -200,10 +223,10 @@
 
   @keyframes pulse-glow {
     0%, 100% {
-      box-shadow: 0 0 20px hsl(142 76% 46% / 0.3);
+      box-shadow: 0 0 20px hsl(var(--primary) / 0.18);
     }
     50% {
-      box-shadow: 0 0 40px hsl(142 76% 46% / 0.5);
+      box-shadow: 0 0 40px hsl(var(--primary) / 0.30);
     }
   }
 
@@ -264,4 +287,8 @@
   50% {
     opacity: 0.7;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-glow, .slide-up, .score-counter, .animate-pulse-subtle { animation: none !important; }
 }

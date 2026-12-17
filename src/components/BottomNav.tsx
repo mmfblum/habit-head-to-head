@@ -18,9 +18,11 @@ export function BottomNav() {
   const isSolo = league?.game_format === 'solo';
   const navItems = baseNavItems.filter((item) => !item.headToHeadOnly || isHeadToHead);
 
+  if (!league) return null;
+
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-lg border-t border-border safe-bottom">
-      <div className="flex items-center justify-around px-2 py-1">
+    <nav aria-label="Main navigation" className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-lg border-t border-border safe-bottom">
+      <div className="flex items-center justify-around max-w-2xl mx-auto px-2 py-1">
         {navItems.map((item) => {
           const isActive = location.pathname === item.path;
           const Icon = item.icon;
@@ -28,11 +30,12 @@ export function BottomNav() {
           return (
             <button
               key={item.path}
+              aria-current={isActive ? 'page' : undefined}
               onClick={() => navigate(item.path)}
               className={`nav-item flex-1 ${isActive ? 'nav-item-active' : 'nav-item-inactive'}`}
             >
               <Icon className={`w-5 h-5 ${isActive ? 'text-primary' : ''}`} />
-              <span className="text-[10px] font-medium">{isSolo && item.path === '/league' ? 'Stats' : item.label}</span>
+              <span className="text-[11px] font-medium">{isSolo && item.path === '/league' ? 'Stats' : item.label}</span>
             </button>
           );
         })}

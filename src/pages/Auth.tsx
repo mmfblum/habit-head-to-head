@@ -19,17 +19,18 @@ export default function Auth() {
   const [pendingEmail, setPendingEmail] = useState<string>('');
   const { signIn, signUp, resetPassword, updatePassword, resendConfirmationEmail, session, user } = useAuth();
   const navigate = useNavigate();
+  const inviteCode = searchParams.get('join')?.trim();
+  const homePath = inviteCode ? '/?join=' + encodeURIComponent(inviteCode) : '/';
 
   useEffect(() => {
-    if (searchParams.get('mode') === 'reset' && session) {
-      setMode('reset');
-    } else if (searchParams.get('verified') === 'true') {
+    if (searchParams.get('mode') === 'reset') {
+      setMode(session ? 'reset' : 'forgot');
+    } else if (searchParams.get('verified') === 'true' && user?.email_confirmed_at) {
       setMode('verified');
-      if (user?.email_confirmed_at) {
-        setTimeout(() => navigate('/'), 2000);
-      }
+      const timer = window.setTimeout(() => navigate(homePath, { replace: true }), 2000);
+      return () => window.clearTimeout(timer);
     }
-  }, [searchParams, session, user, navigate]);
+  }, [searchParams, session, user, navigate, homePath]);
 
   const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -51,7 +52,7 @@ export default function Auth() {
       }
     } else {
       toast.success('Welcome back!');
-      navigate('/');
+      navigate(homePath, { replace: true });
     }
   };
 
@@ -84,7 +85,7 @@ export default function Auth() {
       toast.success('Check your email to verify your account!');
     } else {
       toast.success('Account created! Welcome to the league!');
-      navigate('/');
+      navigate(homePath, { replace: true });
     }
   };
 
@@ -131,7 +132,7 @@ export default function Auth() {
       toast.error(error.message);
     } else {
       toast.success('Password updated successfully!');
-      navigate('/');
+      navigate(homePath, { replace: true });
     }
   };
 
@@ -161,7 +162,7 @@ export default function Auth() {
           </motion.div>
           <h1 className="text-2xl font-display font-bold mb-2">Email Verified!</h1>
           <p className="text-muted-foreground mb-6">Your account is now active. Redirecting you...</p>
-          <Button onClick={() => navigate('/')} className="w-full max-w-xs">Continue to App</Button>
+          <Button onClick={() => navigate(homePath, { replace: true })} className="w-full max-w-xs">Continue to App</Button>
         </motion.div>
       </div>
     );
@@ -259,7 +260,7 @@ export default function Auth() {
           <Tabs defaultValue="signin" className="w-full">
             <TabsList className="grid w-full grid-cols-2 m-1" style={{ width: 'calc(100% - 8px)' }}><TabsTrigger value="signin">Sign In</TabsTrigger><TabsTrigger value="signup">Sign Up</TabsTrigger></TabsList>
             <TabsContent value="signin">
-              <CardHeader><CardTitle className="font-display">Welcome Back</CardTitle><CardDescription>Sign in to continue your grind</CardDescription></CardHeader>
+              <CardHeader><CardTitle className="font-display">Welcome Back</CardTitle><CardDescription>Sign in to keep your progress going</CardDescription></CardHeader>
               <CardContent>
                 <form onSubmit={handleSignIn} className="space-y-4">
                   <div className="space-y-2"><Label htmlFor="signin-email">Email</Label><Input id="signin-email" name="email" type="email" placeholder="you@example.com" required /></div>

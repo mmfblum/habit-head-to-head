@@ -47,7 +47,13 @@ export default function Onboarding() {
       >
         <Card
           className="border-primary/30 hover:border-primary/60 cursor-pointer transition-colors group"
+          role="button"
+          tabIndex={0}
+          aria-label="Create a league"
           onClick={() => setShowCreateWizard(true)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setShowCreateWizard(true); }
+          }}
         >
           <CardHeader>
             <div className="flex items-center gap-4">
@@ -67,7 +73,13 @@ export default function Onboarding() {
 
         <Card
           className="border-secondary/30 hover:border-secondary/60 cursor-pointer transition-colors group"
+          role="button"
+          tabIndex={0}
+          aria-label="Join a league"
           onClick={() => setShowJoinDialog(true)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setShowJoinDialog(true); }
+          }}
         >
           <CardHeader>
             <div className="flex items-center gap-4">

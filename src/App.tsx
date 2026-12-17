@@ -43,9 +43,10 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 function AuthRoute() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const location = useLocation();
-  if (!user) return <Auth />;
+  if (loading) return <div className="min-h-screen grid place-items-center text-muted-foreground" role="status">Checking your session…</div>;
+  if (!user || new URLSearchParams(location.search).get('mode') === 'reset') return <Auth />;
   return <Navigate to={location.search ? `/${location.search}` : '/'} replace />;
 }
 
@@ -187,8 +188,8 @@ function AppRoutes() {
         />
         <Route path="*" element={<NotFound />} />
       </Routes>
-      {user && !isPublicAccountability && <NativePushPrompt />}
-      {user && !isPublicAccountability && <BottomNav />}
+      {user && location.pathname !== '/auth' && !isPublicAccountability && <NativePushPrompt />}
+      {user && location.pathname !== '/auth' && !isPublicAccountability && <BottomNav />}
     </div>
   );
 }
