@@ -21,7 +21,7 @@ export function BottomNav() {
   if (!league) return null;
 
   return (
-    <nav aria-label="Main navigation" className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-lg border-t border-border safe-bottom">
+    <nav aria-label="Main navigation" className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-lg border-t border-border shadow-elevated safe-bottom">
       <div className="flex items-center justify-around max-w-2xl mx-auto px-2 py-1">
         {navItems.map((item) => {
           const isActive = location.pathname === item.path;

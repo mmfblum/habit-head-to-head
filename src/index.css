@@ -9,19 +9,19 @@
 @layer base {
   :root, .light {
     color-scheme: light;
-    --background: 210 33% 97%;
+    --background: 213 19% 87%;
     --foreground: 222 37% 15%;
-    --card: 0 0% 100%;
+    --card: 210 20% 94%;
     --card-foreground: 222 37% 15%;
-    --popover: 0 0% 100%;
+    --popover: 210 20% 95%;
     --popover-foreground: 222 37% 15%;
     --primary: 158 72% 28%;
     --primary-foreground: 0 0% 100%;
     --secondary: 220 72% 43%;
     --secondary-foreground: 0 0% 100%;
-    --muted: 215 26% 91%;
+    --muted: 214 18% 84%;
     --muted-foreground: 215 20% 36%;
-    --accent: 174 49% 89%;
+    --accent: 174 33% 85%;
     --accent-foreground: 175 70% 21%;
     --destructive: 0 73% 43%;
     --destructive-foreground: 0 0% 100%;
@@ -29,30 +29,35 @@
     --loss: 0 73% 43%;
     --pending: 36 90% 29%;
     --streak: 24 90% 35%;
-    --border: 215 24% 86%;
-    --input: 215 24% 83%;
+    --border: 215 17% 76%;
+    --input: 215 18% 78%;
     --ring: 158 72% 28%;
     --radius: 0.875rem;
+    /* Matte steel surface: no white hotspots; fine, low-contrast grain. */
+    --page-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.065'/%3E%3C/svg%3E");
+    --page-wash: linear-gradient(155deg, hsl(211 23% 90%), hsl(215 18% 85%));
     --gradient-primary: linear-gradient(135deg, hsl(158 72% 28%), hsl(178 75% 27%));
-    --gradient-card: linear-gradient(180deg, #fff, hsl(210 33% 98%));
+    --gradient-card: linear-gradient(155deg, hsl(210 23% 95%), hsl(213 18% 91%));
     --gradient-hero: linear-gradient(135deg, hsl(220 72% 43%), hsl(204 78% 40%));
     --gradient-gold: linear-gradient(135deg, hsl(36 90% 29%), hsl(24 90% 35%));
     --gradient-score: linear-gradient(90deg, hsl(158 72% 28% / 0.12), transparent);
     --shadow-glow: 0 3px 12px hsl(158 72% 28% / 0.12);
-    --shadow-card: 0 2px 12px hsl(222 37% 15% / 0.07);
-    --shadow-elevated: 0 8px 32px hsl(222 37% 15% / 0.13);
-    --sidebar-background: 0 0% 100%;
+    --shadow-card: 0 2px 8px hsl(222 37% 15% / 0.08), 0 1px 2px hsl(222 37% 15% / 0.04);
+    --shadow-elevated: 0 8px 24px hsl(222 37% 15% / 0.12);
+    --sidebar-background: 213 20% 91%;
     --sidebar-foreground: 222 37% 15%;
     --sidebar-primary: 158 72% 28%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 215 26% 91%;
+    --sidebar-accent: 214 18% 84%;
     --sidebar-accent-foreground: 222 37% 15%;
-    --sidebar-border: 215 24% 86%;
+    --sidebar-border: 215 17% 76%;
     --sidebar-ring: 158 72% 28%;
   }
 
   .dark {
     color-scheme: dark;
+    --page-grain: none;
+    --page-wash: none;
     /* Dark sports theme - primary palette */
     --background: 222 47% 6%;
     --foreground: 210 40% 98%;
@@ -126,6 +131,13 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: 'Inter', system-ui, sans-serif;
+    min-height: 100vh;
+    background-image: var(--page-grain), var(--page-wash);
+    background-attachment: scroll, fixed;
+  }
+
+  #root {
+    min-height: 100vh;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -263,6 +275,11 @@
 }
 
 @layer utilities {
+  /* Full-screen page wrappers should reveal the matte body surface. */
+  .min-h-screen.bg-background {
+    background-color: transparent;
+  }
+
   .text-balance {
     text-wrap: balance;
   }
