@@ -82,7 +82,7 @@ export default function Auth() {
     } else if (needsEmailConfirmation) {
       setPendingEmail(email);
       setMode('verify-email');
-      toast.success('Check your email to verify your account!');
+      toast.info('If verification is needed, check your email. Already registered? Sign in instead.');
     } else {
       toast.success('Account created! Welcome to the league!');
       navigate(homePath, { replace: true });
@@ -149,7 +149,7 @@ export default function Auth() {
     if (error) {
       toast.error(error.message);
     } else {
-      toast.success('Verification email sent! Check your inbox.');
+      toast.info('If your account still needs verification, check your inbox.');
     }
   };
 
@@ -179,21 +179,21 @@ export default function Auth() {
             <CardHeader className="text-center">
               <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', delay: 0.3 }} className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-4"><Mail className="w-8 h-8 text-primary" /></motion.div>
               <CardTitle className="font-display">Check Your Email</CardTitle>
-              <CardDescription className="text-base">We've sent a verification link to</CardDescription>
+              <CardDescription className="text-base">If this address needs verification, a link will be sent to</CardDescription>
               {pendingEmail && <p className="font-medium text-foreground mt-1">{pendingEmail}</p>}
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="bg-muted/50 rounded-lg p-4 space-y-2">
                 <p className="text-sm text-muted-foreground">Click the link in your email to verify your account and start competing with friends.</p>
-                <p className="text-sm text-muted-foreground">The link will expire in 24 hours.</p>
+                <p className="text-sm text-muted-foreground">Already have an account? You may be able to sign in without a new email.</p>
               </div>
               <div className="space-y-3">
                 <Button variant="outline" className="w-full" onClick={handleResendEmail} disabled={isLoading}>
                   {isLoading ? <><RefreshCw className="w-4 h-4 mr-2 animate-spin" />Sending...</> : <><RefreshCw className="w-4 h-4 mr-2" />Resend Verification Email</>}
                 </Button>
-                <Button variant="ghost" className="w-full" onClick={() => { setMode('signin'); setPendingEmail(''); }}><ArrowLeft className="w-4 h-4 mr-2" />Back to Sign In</Button>
+                <Button variant="ghost" className="w-full" onClick={() => { setMode('signin'); }}><ArrowLeft className="w-4 h-4 mr-2" />Sign In Instead</Button>
               </div>
-              <p className="text-xs text-center text-muted-foreground">Didn't receive the email? Check your spam folder or try resending.</p>
+              <p className="text-xs text-center text-muted-foreground">Didn't receive an email? Check spam, try signing in, or use Forgot password if you already registered.</p>
             </CardContent>
           </Card>
         </motion.div>
@@ -263,7 +263,7 @@ export default function Auth() {
               <CardHeader><CardTitle className="font-display">Welcome Back</CardTitle><CardDescription>Sign in to keep your progress going</CardDescription></CardHeader>
               <CardContent>
                 <form onSubmit={handleSignIn} className="space-y-4">
-                  <div className="space-y-2"><Label htmlFor="signin-email">Email</Label><Input id="signin-email" name="email" type="email" placeholder="you@example.com" required /></div>
+                  <div className="space-y-2"><Label htmlFor="signin-email">Email</Label><Input id="signin-email" name="email" type="email" autoComplete="email" defaultValue={pendingEmail} placeholder="you@example.com" required /></div>
                   <div className="space-y-2">
                     <div className="flex items-center justify-between"><Label htmlFor="signin-password">Password</Label><Button type="button" variant="link" className="px-0 h-auto text-xs text-muted-foreground" onClick={() => setMode('forgot')}>Forgot password?</Button></div>
                     <Input id="signin-password" name="password" type="password" placeholder="••••••••" required />
