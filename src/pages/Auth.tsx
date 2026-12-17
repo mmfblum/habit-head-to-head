@@ -64,8 +64,8 @@ export default function Auth() {
     const password = formData.get('password') as string;
     const displayName = formData.get('displayName') as string;
 
-    if (password.length < 6) {
-      toast.error('Password must be at least 6 characters');
+    if (password.length < 12) {
+      toast.error('Password must be at least 12 characters');
       setIsLoading(false);
       return;
     }
@@ -119,8 +119,8 @@ export default function Auth() {
       return;
     }
 
-    if (password.length < 6) {
-      toast.error('Password must be at least 6 characters');
+    if (password.length < 12) {
+      toast.error('Password must be at least 12 characters');
       setIsLoading(false);
       return;
     }
@@ -212,8 +212,8 @@ export default function Auth() {
             <CardHeader><CardTitle className="font-display">Set New Password</CardTitle><CardDescription>Enter your new password below</CardDescription></CardHeader>
             <CardContent>
               <form onSubmit={handleUpdatePassword} className="space-y-4">
-                <div className="space-y-2"><Label htmlFor="new-password">New Password</Label><Input id="new-password" name="password" type="password" placeholder="••••••••" minLength={6} required /></div>
-                <div className="space-y-2"><Label htmlFor="confirm-password">Confirm Password</Label><Input id="confirm-password" name="confirmPassword" type="password" placeholder="••••••••" minLength={6} required /></div>
+                <div className="space-y-2"><Label htmlFor="new-password">New Password</Label><Input id="new-password" name="password" type="password" autoComplete="new-password" placeholder="••••••••" minLength={12} required /></div>
+                <div className="space-y-2"><Label htmlFor="confirm-password">Confirm Password</Label><Input id="confirm-password" name="confirmPassword" type="password" autoComplete="new-password" placeholder="••••••••" minLength={12} required /></div>
                 <Button type="submit" className="w-full" disabled={isLoading}>{isLoading ? 'Updating...' : 'Update Password'}</Button>
               </form>
             </CardContent>
@@ -308,7 +308,7 @@ export default function Auth() {
                 <form onSubmit={handleSignUp} className="space-y-4">
                   <div className="space-y-2"><Label htmlFor="signup-name">Display Name</Label><Input id="signup-name" name="displayName" type="text" placeholder="Your name" required /></div>
                   <div className="space-y-2"><Label htmlFor="signup-email">Email</Label><Input id="signup-email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required /></div>
-                  <div className="space-y-2"><Label htmlFor="signup-password">Password</Label><Input id="signup-password" name="password" type="password" autoComplete="new-password" placeholder="••••••••" minLength={6} required /><p className="text-xs text-muted-foreground">Must be at least 6 characters</p></div>
+                  <div className="space-y-2"><Label htmlFor="signup-password">Password</Label><Input id="signup-password" name="password" type="password" autoComplete="new-password" placeholder="••••••••" minLength={12} required /><p className="text-xs text-muted-foreground">Must be at least 12 characters</p></div>
                   <Button type="submit" className="w-full" disabled={isLoading}>{isLoading ? 'Creating account...' : 'Create Account'}</Button>
                 </form>
               </CardContent>

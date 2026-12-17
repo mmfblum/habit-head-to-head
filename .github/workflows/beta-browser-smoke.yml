@@ -20,7 +20,8 @@ jobs:
           cache: npm
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.6.0
+          github-token: ${{ github.token }}
       - name: Start disposable Supabase and Mailpit
         run: supabase start
       - name: Install app and pinned browser harness
