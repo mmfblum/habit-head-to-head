@@ -249,16 +249,46 @@ export default function Auth() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4 pb-24">
-      <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="text-center mb-8">
-        <h1 className="text-5xl font-display font-black tracking-tight gradient-text">Zrizin</h1>
-        <p className="text-muted-foreground mt-3">Competition for those who love the grind.</p>
-      </motion.div>
-
-      <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.1 }} className="w-full max-w-md">
-        <Card className="border-border/50 shadow-elevated">
+    <main className="relative isolate min-h-[100svh] overflow-hidden bg-slate-200 text-slate-900">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10" style={{ background: 'radial-gradient(ellipse at 8% 10%, #f5f8fc 0%, transparent 46%), radial-gradient(ellipse at 88% 80%, #a3b7cd 0%, transparent 50%), linear-gradient(128deg, #dce5ee 0%, #c5d2e0 54%, #95abc1 100%)' }} />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-[0.28]" style={{ backgroundImage: 'linear-gradient(115deg, transparent 49.7%, #f8fafc 50%, transparent 50.3%), linear-gradient(90deg, #64748b22 1px, transparent 1px), linear-gradient(#64748b22 1px, transparent 1px)', backgroundSize: '100% 100%, 56px 56px, 56px 56px', maskImage: 'linear-gradient(130deg, black, transparent 80%)' }} />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-48 -top-56 -z-10 h-[650px] w-[650px] rounded-full border border-white/50 shadow-[0_0_0_48px_#ffffff20,0_0_0_96px_#ffffff14,0_0_0_144px_#ffffff0d]" />
+      <div className="mx-auto flex min-h-[100svh] w-full max-w-7xl flex-col px-5 pb-10 pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-10 lg:px-16">
+        <header className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-slate-900 text-white shadow-lg shadow-slate-900/15"><Zap className="h-5 w-5" fill="currentColor" /></span>
+            <span className="font-display text-3xl font-black tracking-tight">Zrizin<span className="text-teal-700">.</span></span>
+          </div>
+          <span className="rounded-full border border-white/70 bg-white/40 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-700 sm:text-xs">The discipline league</span>
+        </header>
+        <div className="grid flex-1 items-center gap-8 py-9 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16 lg:py-16">
+          <section className="max-w-2xl">
+            <div className="mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-teal-800"><span className="h-2 w-2 rounded-full bg-teal-600 ring-4 ring-teal-600/15" /> Make every day count</div>
+            <h1 className="font-display text-[clamp(2.6rem,6vw,5.5rem)] font-black leading-[0.97] tracking-[-0.055em]">Build discipline.<br /><span className="text-teal-800">Beat your friends.</span></h1>
+            <p className="mt-5 max-w-lg text-base font-medium leading-relaxed text-slate-700 sm:text-lg">Turn the habits you care about into a weekly head-to-head competition. Every check-in counts. Every week is a fresh chance to win.</p>
+            <div className="relative mt-10 hidden max-w-lg lg:block" aria-label="Illustrative matchup, not live scores">
+              <div aria-hidden="true" className="absolute -inset-x-6 -inset-y-4 rounded-3xl border border-white/40 bg-white/10" />
+              <div className="relative overflow-hidden rounded-2xl border border-white/80 bg-white/75 p-5 shadow-xl shadow-slate-800/10 backdrop-blur-md">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-600"><Trophy className="h-4 w-4 text-amber-700" /> Weekly matchup</div>
+                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-600">Example</span>
+                </div>
+                <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-4 text-center">
+                  <div><p className="text-xs font-semibold uppercase tracking-wider text-slate-600">You</p><p className="font-display text-5xl font-black tabular-nums text-teal-800">84</p></div>
+                  <span className="text-xs font-bold text-slate-500">VS</span>
+                  <div><p className="text-xs font-semibold uppercase tracking-wider text-slate-600">Rival</p><p className="font-display text-5xl font-black tabular-nums text-slate-700">76</p></div>
+                </div>
+                <div className="mt-4 flex h-2 gap-1 overflow-hidden rounded-full bg-slate-100" aria-hidden="true"><div className="w-[53%] rounded-l-full bg-teal-600" /><div className="flex-1 rounded-r-full bg-slate-400" /></div>
+                <div className="mt-5 flex justify-between gap-2 border-t border-slate-200 pt-4 text-xs font-semibold text-slate-700"><span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-teal-700" /> Read</span><span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-teal-700" /> Workout</span><span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-teal-700" /> Steps</span></div>
+              </div>
+            </div>
+          </section>
+          <section className="relative mx-auto w-full max-w-md lg:mx-0 lg:justify-self-end" aria-label="Account access">
+            <div aria-hidden="true" className="pointer-events-none absolute -inset-4 -z-10 rotate-3 rounded-[2rem] border border-white/65 bg-white/20 shadow-xl shadow-slate-800/10" />
+            <div className="relative w-full">
+        <Card className="border-white/70 bg-card/95 shadow-2xl shadow-slate-900/15 backdrop-blur-xl rounded-2xl">
           <Tabs defaultValue="signin" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 m-1" style={{ width: 'calc(100% - 8px)' }}><TabsTrigger value="signin">Sign In</TabsTrigger><TabsTrigger value="signup">Sign Up</TabsTrigger></TabsList>
+            <TabsList className="grid w-full grid-cols-2 m-1 rounded-xl" style={{ width: 'calc(100% - 8px)' }}><TabsTrigger value="signin">Sign In</TabsTrigger><TabsTrigger value="signup">Sign Up</TabsTrigger></TabsList>
             <TabsContent value="signin">
               <CardHeader><CardTitle className="font-display">Welcome Back</CardTitle><CardDescription>Sign in to keep your progress going</CardDescription></CardHeader>
               <CardContent>
@@ -285,13 +315,16 @@ export default function Auth() {
             </TabsContent>
           </Tabs>
         </Card>
-      </motion.div>
-
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="flex items-center gap-6 mt-8 text-muted-foreground text-sm">
-        <div className="flex items-center gap-1"><Zap className="w-4 h-4 text-primary" /><span>Daily Tasks</span></div>
-        <div className="flex items-center gap-1"><Users className="w-4 h-4 text-secondary" /><span>Compete Weekly</span></div>
-        <div className="flex items-center gap-1"><Trophy className="w-4 h-4 text-pending" /><span>Win Seasons</span></div>
-      </motion.div>
-    </div>
+            </div>
+            <p className="mt-5 text-center text-xs font-medium text-slate-700">Your next win starts with showing up.</p>
+          </section>
+        </div>
+        <footer className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 border-t border-slate-500/20 pt-5 text-xs font-semibold text-slate-700 sm:justify-start sm:text-sm">
+          <div className="flex items-center gap-2"><Zap className="h-4 w-4 text-teal-800" /> Daily Tasks</div>
+          <div className="flex items-center gap-2"><Users className="h-4 w-4 text-teal-800" /> Compete Weekly</div>
+          <div className="flex items-center gap-2"><Trophy className="h-4 w-4 text-amber-800" /> Win Seasons</div>
+        </footer>
+      </div>
+    </main>
   );
 }
