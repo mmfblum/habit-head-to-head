@@ -122,8 +122,23 @@ export function useSubmitCheckin() {
           } as never)
           .select('*')
           .single();
-        if (error) throw error;
-        savedCheckin = data;
+        if (error?.code === '23505') {
+          // A second tab or rapid submission may have inserted the same daily
+          // record since the lookup. Update it without creating duplicate scores.
+          const { data: retry, error: retryError } = await supabase
+            .from('daily_checkins')
+            .update(baseData)
+            .eq('task_instance_id', taskInstanceId)
+            .eq('user_id', user.id)
+            .eq('checkin_date', checkinDate)
+            .select('*')
+            .single();
+          if (retryError) throw retryError;
+          savedCheckin = retry;
+        } else {
+          if (error) throw error;
+          savedCheckin = data;
+        }
       }
 
       // The scoring trigger runs synchronously with the write, so the resulting

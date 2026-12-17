@@ -45,10 +45,10 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 function AuthRoute() {
-  const { user, loading } = useAuth();
+  const { user, loading, isRecovering } = useAuth();
   const location = useLocation();
   if (loading) return <div className="min-h-screen grid place-items-center text-muted-foreground" role="status">Checking your session…</div>;
-  if (!user || new URLSearchParams(location.search).get('mode') === 'reset') return <Auth />;
+  if (!user || isRecovering || new URLSearchParams(location.search).get('mode') === 'reset') return <Auth />;
   return <Navigate to={location.search ? `/${location.search}` : '/'} replace />;
 }
 
@@ -107,8 +107,9 @@ function HeadToHeadOnly({ children }: { children: React.ReactNode }) {
 }
 
 function AppRoutes() {
-  const { user } = useAuth();
+  const { user, loading, isRecovering } = useAuth();
   const location = useLocation();
+  if (!loading && isRecovering && location.pathname !== '/auth') return <Navigate to="/auth?mode=reset" replace />;
   const isPublicAccountability = location.pathname.startsWith('/accountability/');
 
   return (

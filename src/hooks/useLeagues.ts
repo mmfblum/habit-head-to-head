@@ -149,34 +149,21 @@ export function useConfigureSeasonTasks() {
         display_order: number;
       }>;
     }) => {
-      // Scorecard configuration is replaceable while the season is being set up.
-      // This lets league creation install Classic Zrizin automatically and still
-      // lets a commissioner customize it before kickoff without duplicate rows.
-      const { error: clearError } = await supabase
-        .from('league_task_configs')
-        .delete()
-        .eq('season_id', seasonId);
-      if (clearError) throw clearError;
-
-      const configsToInsert = taskConfigs.map((config) => ({
-        season_id: seasonId,
+      const configs = taskConfigs.map(config => ({
         task_template_id: config.task_template_id,
         config_overrides: config.config_overrides || {},
         max_daily_points: config.max_daily_points ?? 100,
         display_order: config.display_order,
-        is_enabled: true,
       }));
-
-      const { data, error } = await supabase
-        .from('league_task_configs')
-        .insert(configsToInsert)
-        .select();
-
+      const { error } = await supabase.rpc('replace_draft_task_configs' as never, {
+        _season_id: seasonId,
+        _configs: configs,
+      } as never);
       if (error) throw error;
-      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['league-task-configs'] });
+      queryClient.invalidateQueries({ queryKey: ['league-details'] });
     },
   });
 }

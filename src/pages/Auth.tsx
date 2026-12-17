@@ -17,20 +17,20 @@ export default function Auth() {
   const [isLoading, setIsLoading] = useState(false);
   const [mode, setMode] = useState<AuthMode>('signin');
   const [pendingEmail, setPendingEmail] = useState<string>('');
-  const { signIn, signUp, resetPassword, updatePassword, resendConfirmationEmail, session, user } = useAuth();
+  const { signIn, signUp, resetPassword, updatePassword, resendConfirmationEmail, session, user, isRecovering } = useAuth();
   const navigate = useNavigate();
   const inviteCode = searchParams.get('join')?.trim();
   const homePath = inviteCode ? '/?join=' + encodeURIComponent(inviteCode) : '/';
 
   useEffect(() => {
-    if (searchParams.get('mode') === 'reset') {
+    if (isRecovering || searchParams.get('mode') === 'reset') {
       setMode(session ? 'reset' : 'forgot');
     } else if (searchParams.get('verified') === 'true' && user?.email_confirmed_at) {
       setMode('verified');
       const timer = window.setTimeout(() => navigate(homePath, { replace: true }), 2000);
       return () => window.clearTimeout(timer);
     }
-  }, [searchParams, session, user, navigate, homePath]);
+  }, [searchParams, session, user, navigate, homePath, isRecovering]);
 
   const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -101,7 +101,7 @@ export default function Auth() {
     if (error) {
       toast.error(error.message);
     } else {
-      toast.success('Check your email for a password reset link!');
+      toast.info('If an account exists for that email, a password reset link will be sent.');
       setMode('signin');
     }
   };
