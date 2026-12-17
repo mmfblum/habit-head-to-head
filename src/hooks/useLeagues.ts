@@ -82,6 +82,39 @@ export function useCreateLeague() {
   });
 }
 
+export function useCreateLeagueSetup() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ name, description, gameFormat, weeksCount, taskConfigs }: {
+      name: string; description?: string; gameFormat: LeagueGameFormat; weeksCount: number;
+      taskConfigs: Array<{ task_template_id: string; display_order: number;
+        config_overrides?: Record<string, string | number | boolean | null>;
+        max_daily_points?: number }>;
+    }) => {
+      if (!user) throw new Error('Must be logged in');
+      const { data, error } = await supabase.rpc('create_league_with_scorecard' as never, {
+        _name: name.trim(), _description: description?.trim() || null,
+        _game_format: gameFormat, _weeks_count: weeksCount,
+        _configs: taskConfigs.map(c => ({ ...c, max_daily_points: c.max_daily_points ?? 100 })),
+      } as never);
+      if (error) throw error;
+      return data as unknown as { league: League; season: Season };
+    },
+    onSuccess: async ({ league }) => {
+      if (user?.id) {
+        localStorage.setItem(`zrizin:selected-league:${user.id}`, league.id);
+        queryClient.setQueryData(['selected-league', user.id], league.id);
+      }
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['user-leagues'] }),
+        queryClient.invalidateQueries({ queryKey: ['user-league-memberships'] }),
+        queryClient.invalidateQueries({ queryKey: ['league-details'] }),
+      ]);
+    },
+  });
+}
+
 export function useCreateSeason() {
   const queryClient = useQueryClient();
 

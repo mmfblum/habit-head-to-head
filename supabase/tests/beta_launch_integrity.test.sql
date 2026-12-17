@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(12);
 
 insert into auth.users(id,email,raw_user_meta_data) values
 ('a1111111-1111-4111-8111-111111111111','launch-owner@zrizin.local','{}'),
@@ -29,5 +29,13 @@ select lives_ok($$ select public.join_league_by_code(current_setting('test.launc
 select is((select count(*)::int from public.leagues where id=current_setting('test.launch_league')::uuid),1,'Joined member can see league');
 reset role;
 select ok(not has_function_privilege('authenticated','public.generate_task_instances_for_user(uuid,uuid)','EXECUTE'),'Internal task generation is not directly callable');
+set local role authenticated;
+set local request.jwt.claim.sub='a1111111-1111-4111-8111-111111111111';
+select throws_ok($ select public.create_league_with_scorecard('Invalid setup',null,'solo',8,'[]'::jsonb) $,'22023','Choose at least three scoring tasks','Invalid league setup fails before creating records');
+select is((select count(*)::int from public.leagues where name='Invalid setup'),0,'Invalid setup leaves no orphan league');
+select lives_ok($ select public.create_league_with_scorecard('Atomic setup',null,'solo',8,
+  (select jsonb_agg(jsonb_build_object('task_template_id',id,'max_daily_points',10,'display_order',ord)) from
+    (select id,row_number() over(order by id)-1 as ord from public.task_templates where is_active limit 3) t)) $,'Complete league setup succeeds');
+reset role;
 select * from finish();
 rollback;

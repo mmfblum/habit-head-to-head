@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./hooks/useAuth";
 import { BottomNav } from "./components/BottomNav";
+import { CreateLeagueWizard } from './components/league/CreateLeagueWizard';
 import { JoinLeagueDialog } from "./components/league/JoinLeagueDialog";
 import { LoadError } from "./components/LoadError";
 import { NativePushPrompt } from "./components/NativePushPrompt";
@@ -106,6 +107,11 @@ function HeadToHeadOnly({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function CreateLeagueRoute() {
+  const navigate = useNavigate();
+  return <CreateLeagueWizard onClose={() => navigate('/', { replace: true })} />;
+}
+
 function AppRoutes() {
   const { user, loading, isRecovering } = useAuth();
   const location = useLocation();
@@ -116,6 +122,7 @@ function AppRoutes() {
     <div className="min-h-screen bg-background">
       <Routes>
         <Route path="/auth" element={<AuthRoute />} />
+        <Route path="/create-league" element={<ProtectedRoute><CreateLeagueRoute /></ProtectedRoute>} />
         <Route path="/accountability/:token" element={<Accountability />} />
         <Route
           path="/"
@@ -195,8 +202,8 @@ function AppRoutes() {
         />
         <Route path="*" element={<NotFound />} />
       </Routes>
-      {user && location.pathname !== '/auth' && !isPublicAccountability && <NativePushPrompt />}
-      {user && location.pathname !== '/auth' && !isPublicAccountability && <BottomNav />}
+      {user && location.pathname !== '/auth' && location.pathname !== '/create-league' && !isPublicAccountability && <NativePushPrompt />}
+      {user && location.pathname !== '/auth' && location.pathname !== '/create-league' && !isPublicAccountability && <BottomNav />}
     </div>
   );
 }
