@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import type { Json } from '@/integrations/supabase/types';
+import type { Tables, Json } from '@/integrations/supabase/types';
 
 export interface LeagueTaskConfig {
   id: string;
@@ -11,17 +11,7 @@ export interface LeagueTaskConfig {
   max_daily_points: number;
   is_enabled: boolean;
   display_order: number;
-  task_template: {
-    id: string;
-    name: string;
-    description: string | null;
-    category: string;
-    icon: string | null;
-    input_type: string;
-    unit: string;
-    scoring_type: string;
-    default_config: Json;
-  };
+  task_template: Tables<'task_templates'>;
 }
 
 type TaskTemplateRelation = LeagueTaskConfig['task_template'] | null;
@@ -55,7 +45,7 @@ export function useLeagueTaskConfigs(seasonId?: string) {
 
       if (error) throw error;
 
-      return (data || []).map((row) => ({
+      return (data || []).filter(row => row.task_templates).map((row) => ({
         id: row.id,
         season_id: row.season_id,
         task_template_id: row.task_template_id,
@@ -63,17 +53,7 @@ export function useLeagueTaskConfigs(seasonId?: string) {
         max_daily_points: row.max_daily_points,
         is_enabled: row.is_enabled,
         display_order: row.display_order,
-        task_template: (row.task_templates as unknown as TaskTemplateRelation) ?? {
-          id: row.task_template_id,
-          name: 'Task',
-          description: null,
-          category: 'custom',
-          icon: null,
-          input_type: 'binary',
-          unit: 'boolean',
-          scoring_type: 'binary_yesno',
-          default_config: {},
-        },
+        task_template: row.task_templates as TaskTemplateRelation,
       }));
     },
     enabled: !!seasonId && !!user,

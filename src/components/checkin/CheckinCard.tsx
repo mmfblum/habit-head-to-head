@@ -165,7 +165,7 @@ export function CheckinCard({
       console.error('Checkin error:', error);
       toast({
         title: 'Check-in failed',
-        description: error instanceof Error ? error.message : 'Please try again.',
+        description: error instanceof Error ? error.message : 'Check your connection and try again.',
         variant: 'destructive',
       });
     }
@@ -215,7 +215,7 @@ export function CheckinCard({
       case 'numeric':
         return <NumericCheckinInput value={value.numeric_value ?? 0} onChange={handleNumericChange} unit={task.template?.unit ?? 'count'} min={minValue} max={maxValue} step={typeof config.unit_size === 'number' ? config.unit_size : 1} disabled={isPending} />;
       case 'time':
-        return <TimeCheckinInput value={value.time_value ?? ''} onChange={handleTimeChange} disabled={isPending} label={task.task_name} targetTime={typeof config.target_time === 'string' ? config.target_time : undefined} isBefore={task.scoring_type === 'time_before'} />;
+        return <TimeCheckinInput value={value.time_value ?? ''} onChange={handleTimeChange} disabled={isPending} label="Time logged" targetTime={typeof config.target_time === 'string' ? config.target_time : undefined} isBefore={task.scoring_type === 'time_before'} />;
       case 'duration':
         if (verificationConfig.method === 'timer_based') {
           return <TimerCheckinInput value={value.duration_minutes ?? 0} onChange={(minutes, timerMetadata) => { setValue((previous) => ({ ...previous, duration_minutes: minutes })); handleSubmit({ duration_minutes: minutes }, 'timer', true, timerMetadata as VerificationMetadata); }} threshold={typeof config.threshold === 'number' ? config.threshold : undefined} minDurationSeconds={verificationConfig.min_duration_seconds} taskName={task.task_name} disabled={isPending} />;
@@ -238,8 +238,12 @@ export function CheckinCard({
           <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl ${isCompleted ? 'bg-primary/20' : 'bg-muted'}`}>{icon}</div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between gap-2 mb-1">
-              <h3 className="font-semibold text-sm truncate">{task.task_name}</h3>
-              <VerificationBadge verificationConfig={configuredVerification} metadata={task.todayCheckin?.metadata as VerificationMetadata | null} isVerified={isVerified} />
+              <h3 className="font-semibold text-sm break-words">{task.task_name}</h3>
+              {isCompleted ? (
+                <VerificationBadge verificationConfig={configuredVerification} metadata={task.todayCheckin?.metadata as VerificationMetadata | null} isVerified={isVerified} />
+              ) : scoringMode === 'binary' ? (
+                <span className="shrink-0 rounded-full bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">{goalPoints} pts</span>
+              ) : null}
             </div>
             {description && <p className="text-xs text-muted-foreground mb-3 line-clamp-2">{description}</p>}
 
@@ -287,7 +291,7 @@ export function CheckinCard({
             )}
 
             {configuredVerification && verificationStatus === 'flagged' && <div className="mt-3 flex items-center gap-2 p-2 rounded-lg bg-pending/10 text-pending text-xs"><Flag className="w-3.5 h-3.5" /><span>Manual entry flagged for review.</span></div>}
-            {configuredVerification && verificationStatus === 'verified' && isCompleted && <div className="mt-3 flex items-center gap-2 text-primary text-xs"><ShieldCheck className="w-3.5 h-3.5" /><span>Verified score</span></div>}
+            {configuredVerification && verificationStatus === 'verified' && isCompleted && <div className="mt-3 flex items-center gap-2 text-primary text-xs"><ShieldCheck className="w-3.5 h-3.5" /><span>Check-in saved</span></div>}
             {configuredVerification && verificationStatus === 'unverified' && isCompleted && <div className="mt-3 flex items-center gap-2 p-2 rounded-lg bg-loss/10 text-loss text-xs"><AlertCircle className="w-3.5 h-3.5" /><span>Not verified — no points awarded.</span></div>}
           </div>
         </div>

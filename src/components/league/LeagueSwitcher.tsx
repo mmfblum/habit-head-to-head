@@ -6,8 +6,8 @@ import type { UserLeagueMembership } from '@/hooks/useLeagueDetails';
 export function LeagueSwitcher({ currentLeagueId, currentName, memberships, onSelect, onCreate }: { currentLeagueId:string; currentName:string; memberships:UserLeagueMembership[]; onSelect:(leagueId:string)=>void; onCreate:()=>void }) {
   if (memberships.length <= 1) {
     return (
-      <div className="flex items-center gap-2">
-        <h1 className="font-display font-bold text-xl">{currentName}</h1>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="font-display font-black text-xl sm:text-2xl tracking-tight">{currentName}</h1>
         <button
           type="button"
           onClick={onCreate}
@@ -25,7 +25,7 @@ export function LeagueSwitcher({ currentLeagueId, currentName, memberships, onSe
     <Popover>
       <PopoverTrigger asChild>
         <button type="button" className="flex items-center gap-1 text-left">
-          <h1 className="font-display font-bold text-xl">{currentName}</h1>
+          <h1 className="font-display font-black text-xl sm:text-2xl tracking-tight">{currentName}</h1>
           <ChevronDown className="w-4 h-4 text-muted-foreground" />
         </button>
       </PopoverTrigger>
@@ -47,7 +47,7 @@ export function LeagueSwitcher({ currentLeagueId, currentName, memberships, onSe
                 <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center"><Icon className="w-4 h-4" /></div>
                 <div className="min-w-0">
                   <p className="text-sm font-semibold truncate">{item.name}</p>
-                  <p className="text-[10px] text-muted-foreground capitalize">{String(item.game_format || 'head_to_head').replaceAll('_', ' ')}</p>
+                  <p className="text-[10px] text-muted-foreground capitalize">{String(item.game_format || 'head_to_head').replace(/_/g, ' ')}</p>
                 </div>
               </button>
             );

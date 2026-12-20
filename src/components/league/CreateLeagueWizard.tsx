@@ -6,11 +6,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { useCreateLeague, useCreateSeason, useConfigureSeasonTasks } from '@/hooks/useLeagues';
+import { useCreateLeagueSetup, useConfigureSeasonTasks } from '@/hooks/useLeagues';
 import type { LeagueGameFormat } from '@/hooks/useLeagues';
 import { useStartSeason } from '@/hooks/useSeasonActions';
 import { useTaskTemplatesByCategory, type TaskTemplate } from '@/hooks/useTaskTemplates';
 import { toast } from 'sonner';
+import { getPublicAppUrl } from '@/lib/publicUrl';
 import { TaskSelectionGrid } from './TaskSelectionGrid';
 import { type TaskConfigOverrides, getInitialConfig } from './TaskConfigurationPanel';
 import { DifficultyQuickStart, type StarterPackId, STARTER_PACKS } from './DifficultyQuickStart';
@@ -58,8 +59,7 @@ export function CreateLeagueWizard({ onClose }: { onClose: () => void }) {
   const [createdLeague, setCreatedLeague] = useState<{ id: string; invite_code: string | null } | null>(null);
   const [createdSeason, setCreatedSeason] = useState<{ id: string } | null>(null);
 
-  const createLeague = useCreateLeague();
-  const createSeason = useCreateSeason();
+  const createLeague = useCreateLeagueSetup();
   const configureTasks = useConfigureSeasonTasks();
   const startSeason = useStartSeason();
   const { groupedTemplates, isLoading: tasksLoading } = useTaskTemplatesByCategory();
@@ -133,25 +133,16 @@ export function CreateLeagueWizard({ onClose }: { onClose: () => void }) {
     }
 
     try {
-      const league = await createLeague.mutateAsync({
-        name: formData.name,
-        description: formData.description,
-        gameFormat: formData.gameFormat,
-      });
-
-      const season = await createSeason.mutateAsync({
-        leagueId: league.id,
-        name: 'Season 1',
-        weeksCount: formData.weeksCount,
-        startDate: new Date(),
-      });
-
       const taskConfigArray = Array.from(classic.entries()).map(([taskId, config], index) => ({
         task_template_id: taskId,
         display_order: index,
         config_overrides: serializeConfig(config),
       }));
-      await configureTasks.mutateAsync({ seasonId: season.id, taskConfigs: taskConfigArray });
+      const { league, season } = await createLeague.mutateAsync({
+        name: formData.name, description: formData.description,
+        gameFormat: formData.gameFormat, weeksCount: formData.weeksCount,
+        taskConfigs: taskConfigArray,
+      });
 
       setCreatedLeague(league);
       setCreatedSeason(season);
@@ -168,7 +159,7 @@ export function CreateLeagueWizard({ onClose }: { onClose: () => void }) {
       toast.success('League created. Classic Zrizin is already set up.');
     } catch (error) {
       console.error(error);
-      toast.error('Failed to create league');
+      toast.error(error instanceof Error ? error.message : 'Failed to create league');
     }
   };
 
@@ -248,16 +239,20 @@ export function CreateLeagueWizard({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const copyInviteCode = () => {
+  const copyInviteCode = async () => {
     if (!createdLeague?.invite_code) return;
-    navigator.clipboard.writeText(createdLeague.invite_code);
-    toast.success('Invite code copied!');
+    try {
+      await navigator.clipboard.writeText(createdLeague.invite_code);
+      toast.success('Invite code copied!');
+    } catch {
+      toast.info('Select and copy the invite code shown above.');
+    }
   };
 
   const shareInvite = async () => {
     if (createdLeague?.invite_code && navigator.share) {
       try {
-        const inviteUrl = `${window.location.origin}/?join=${encodeURIComponent(createdLeague.invite_code)}`;
+        const inviteUrl = getPublicAppUrl(`/?join=${encodeURIComponent(createdLeague.invite_code)}`);
         await navigator.share({
           title: `Join ${formData.name} on Zrizin`,
           text: 'Tap the link to join my Zrizin league.',
@@ -266,8 +261,13 @@ export function CreateLeagueWizard({ onClose }: { onClose: () => void }) {
       } catch {
         copyInviteCode();
       }
-    } else {
-      copyInviteCode();
+    } else if (createdLeague?.invite_code) {
+      try {
+        await navigator.clipboard.writeText(getPublicAppUrl(`/?join=${encodeURIComponent(createdLeague.invite_code)}`));
+        toast.success('Invitation link copied!');
+      } catch {
+        await copyInviteCode();
+      }
     }
   };
 
@@ -414,6 +414,11 @@ export function CreateLeagueWizard({ onClose }: { onClose: () => void }) {
 
                   <div className="space-y-2">
                     <Label>Season Length</Label>
+                    <Button type="button" className="w-full" aria-pressed={formData.weeksCount === 1}
+                      variant={formData.weeksCount === 1 ? 'default' : 'outline'}
+                      onClick={() => setFormData({ ...formData, weeksCount: 1 })}>
+                      1 week · Friendly challenge
+                    </Button>
                     <div className="grid grid-cols-3 gap-2">
                       {[1, 2, 3, 4, 5, 6].map((months) => {
                         const weeks = months * 4;
@@ -425,12 +430,12 @@ export function CreateLeagueWizard({ onClose }: { onClose: () => void }) {
                         );
                       })}
                     </div>
-                    <p className="text-xs text-muted-foreground">2 months is the recommended default. You can still choose shorter or longer.</p>
+                    <p className="text-xs text-muted-foreground">{isSolo ? 'Start today and track every day.' : 'Scoring runs Sunday through Saturday. Start on Sunday to play that same day.'}</p>
                   </div>
                 </div>
 
-                <Button onClick={handleDetailsSubmit} className="w-full" size="lg" disabled={createLeague.isPending || createSeason.isPending || configureTasks.isPending || tasksLoading}>
-                  {createLeague.isPending || createSeason.isPending || configureTasks.isPending ? 'Creating...' : isSolo ? 'Choose My Goals' : 'Create League'}
+                <Button onClick={handleDetailsSubmit} className="w-full" size="lg" disabled={createLeague.isPending || configureTasks.isPending || tasksLoading}>
+                  {createLeague.isPending || configureTasks.isPending ? 'Creating...' : isSolo ? 'Choose My Goals' : 'Create League'}
                   <ChevronRight className="w-4 h-4 ml-1" />
                 </Button>
               </motion.div>
@@ -529,7 +534,7 @@ export function CreateLeagueWizard({ onClose }: { onClose: () => void }) {
                     <Users className="w-8 h-8 text-primary" />
                   </div>
                   <h3 className="text-xl font-display font-bold">Bring in the Competition</h3>
-                  <p className="text-muted-foreground">Your scorecard is ready. Practice opens as soon as the season is scheduled, and official Week 1 starts Sunday.</p>
+                  <p className="text-muted-foreground">Share this link anytime. After kickoff, approve new players in the League tab.</p>
                 </div>
 
                 {createdLeague?.invite_code && (
@@ -546,9 +551,8 @@ export function CreateLeagueWizard({ onClose }: { onClose: () => void }) {
                 <div className="rounded-xl bg-muted/50 p-4 text-sm">
                   <p className="font-semibold">What happens next?</p>
                   <p className="text-muted-foreground mt-1">
-                    {isLeaderboard
-                      ? 'Once at least one other player joins, schedule the season. Preseason practice opens immediately and the official leaderboard resets to zero Sunday.'
-                      : 'Once at least one opponent joins, schedule Week 1. Everyone can practice immediately; the real matchup starts Sunday and runs through Saturday.'}
+                    Once one friend joins, open League and tap {isLeaderboard ? 'Start Leaderboard' : 'Schedule Season 1'}.
+                    On Sunday, scoring starts immediately. On other days you can practice until Sunday.
                   </p>
                 </div>
 

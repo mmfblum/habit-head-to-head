@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
+import { getLocalISODate } from '@/lib/date';
 import type { Tables } from '@/integrations/supabase/types';
 
 export type League = Tables<'leagues'>;
@@ -74,7 +75,42 @@ export function useCreateLeague() {
         queryClient.setQueryData(['selected-league', user.id], league.id);
       }
       await queryClient.invalidateQueries({ queryKey: ['user-leagues'], exact: false });
+      await queryClient.invalidateQueries({ queryKey: ['user-league-memberships'] });
+      await queryClient.invalidateQueries({ queryKey: ['league-details'] });
       await queryClient.refetchQueries({ queryKey: ['user-leagues'] });
+    },
+  });
+}
+
+export function useCreateLeagueSetup() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ name, description, gameFormat, weeksCount, taskConfigs }: {
+      name: string; description?: string; gameFormat: LeagueGameFormat; weeksCount: number;
+      taskConfigs: Array<{ task_template_id: string; display_order: number;
+        config_overrides?: Record<string, string | number | boolean | null>;
+        max_daily_points?: number }>;
+    }) => {
+      if (!user) throw new Error('Must be logged in');
+      const { data, error } = await supabase.rpc('create_league_with_scorecard' as never, {
+        _name: name.trim(), _description: description?.trim() || null,
+        _game_format: gameFormat, _weeks_count: weeksCount,
+        _configs: taskConfigs.map(c => ({ ...c, max_daily_points: c.max_daily_points ?? 100 })),
+      } as never);
+      if (error) throw error;
+      return data as unknown as { league: League; season: Season };
+    },
+    onSuccess: async ({ league }) => {
+      if (user?.id) {
+        localStorage.setItem(`zrizin:selected-league:${user.id}`, league.id);
+        queryClient.setQueryData(['selected-league', user.id], league.id);
+      }
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['user-leagues'] }),
+        queryClient.invalidateQueries({ queryKey: ['user-league-memberships'] }),
+        queryClient.invalidateQueries({ queryKey: ['league-details'] }),
+      ]);
     },
   });
 }
@@ -97,13 +133,14 @@ export function useCreateSeason() {
       const endDate = new Date(startDate);
       endDate.setDate(endDate.getDate() + weeksCount * 7);
 
-      const { data: existingSeasons } = await supabase
+      const { data: existingSeasons, error: seasonsError } = await supabase
         .from('seasons')
         .select('season_number')
         .eq('league_id', leagueId)
         .order('season_number', { ascending: false })
         .limit(1);
 
+      if (seasonsError) throw seasonsError;
       const seasonNumber = (existingSeasons?.[0]?.season_number ?? 0) + 1;
 
       const { data: season, error } = await supabase
@@ -113,8 +150,8 @@ export function useCreateSeason() {
           name,
           season_number: seasonNumber,
           weeks_count: weeksCount,
-          start_date: startDate.toISOString().split('T')[0],
-          end_date: endDate.toISOString().split('T')[0],
+          start_date: getLocalISODate(startDate),
+          end_date: getLocalISODate(endDate),
           status: 'draft',
         })
         .select()
@@ -145,34 +182,21 @@ export function useConfigureSeasonTasks() {
         display_order: number;
       }>;
     }) => {
-      // Scorecard configuration is replaceable while the season is being set up.
-      // This lets league creation install Classic Zrizin automatically and still
-      // lets a commissioner customize it before kickoff without duplicate rows.
-      const { error: clearError } = await supabase
-        .from('league_task_configs')
-        .delete()
-        .eq('season_id', seasonId);
-      if (clearError) throw clearError;
-
-      const configsToInsert = taskConfigs.map((config) => ({
-        season_id: seasonId,
+      const configs = taskConfigs.map(config => ({
         task_template_id: config.task_template_id,
         config_overrides: config.config_overrides || {},
-        max_daily_points: config.max_daily_points || 100,
+        max_daily_points: config.max_daily_points ?? 100,
         display_order: config.display_order,
-        is_enabled: true,
       }));
-
-      const { data, error } = await supabase
-        .from('league_task_configs')
-        .insert(configsToInsert)
-        .select();
-
+      const { error } = await supabase.rpc('replace_draft_task_configs' as never, {
+        _season_id: seasonId,
+        _configs: configs,
+      } as never);
       if (error) throw error;
-      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['league-task-configs'] });
+      queryClient.invalidateQueries({ queryKey: ['league-details'] });
     },
   });
 }
@@ -186,22 +210,27 @@ export function useJoinLeague() {
       if (!user) throw new Error('Must be logged in');
 
       const { data: leagueId, error } = await supabase.rpc(
-        'join_league_by_code' as never,
-        { _invite_code: inviteCode.trim() } as never
+        'join_league_by_code',
+        { _invite_code: inviteCode.trim() }
       );
 
-      if (error) throw error;
-      if (!leagueId) throw new Error('League join did not return a league ID');
+      if (error) throw new Error(error.message);
+      // A pending player has no access to the league until approved.
+      if (leagueId === null) return null;
 
       const { data: league, error: leagueError } = await supabase
         .from('leagues')
         .select('*')
-        .eq('id', leagueId as unknown as string)
+        .eq('id', leagueId)
         .single();
-      if (leagueError) throw leagueError;
+      if (leagueError) throw new Error(leagueError.message);
       return league;
     },
     onSuccess: async (league) => {
+      if (!league) {
+        await queryClient.invalidateQueries({ queryKey: ['join-requests', user?.id, null] });
+        return;
+      }
       if (user?.id) {
         localStorage.setItem(`zrizin:selected-league:${user.id}`, league.id);
         queryClient.setQueryData(['selected-league', user.id], league.id);

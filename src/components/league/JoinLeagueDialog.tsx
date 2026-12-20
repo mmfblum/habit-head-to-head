@@ -39,7 +39,8 @@ export function JoinLeagueDialog({ open, onOpenChange, initialCode = '' }: JoinL
 
     try {
       const league = await joinLeague.mutateAsync(inviteCode);
-      toast.success(`Joined ${league.name}!`);
+      if (league) toast.success(`Joined ${league.name}!`);
+      else toast.success('Request sent. The commissioner can approve you in the League tab.');
       onOpenChange(false);
       navigate('/league', { replace: true });
     } catch (error) {
@@ -58,7 +59,7 @@ export function JoinLeagueDialog({ open, onOpenChange, initialCode = '' }: JoinL
             {initialCode ? 'You’ve Been Invited' : 'Join a League'}
           </DialogTitle>
           <DialogDescription className="text-center">
-            {initialCode ? 'Confirm the invitation and jump straight into the league.' : 'Enter the invite code shared by your league admin'}
+            {initialCode ? 'Your invite code is ready.' : 'Enter the code shared by your commissioner.'} Join instantly before kickoff. After kickoff, the commissioner reviews your request.
           </DialogDescription>
         </DialogHeader>
 
@@ -72,7 +73,9 @@ export function JoinLeagueDialog({ open, onOpenChange, initialCode = '' }: JoinL
               onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
               className="text-center text-lg tracking-widest uppercase"
               maxLength={12}
-              readOnly={!!initialCode}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
             />
           </div>
 

@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/LoadError';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -34,14 +35,14 @@ export default function Matchup() {
   const navigate = useNavigate();
   const { user: authUser } = useAuth();
   const queryClient = useQueryClient();
-  const { data: leagueDetails, isLoading: leagueLoading } = useUserPrimaryLeague();
+  const { data: leagueDetails, isLoading: leagueLoading, error: leagueError, refetch: retryLeague } = useUserPrimaryLeague();
   const [tauntOpen, setTauntOpen] = useState(false);
   const [customTaunt, setCustomTaunt] = useState('');
 
   const currentWeek = leagueDetails?.current_week;
   const members = leagueDetails?.members || [];
   const currentMember = members.find((member) => member.user_id === authUser?.id);
-  const { data: scheduledMatchup, isLoading: matchupLoading } = useCurrentMatchup(currentWeek?.id);
+  const { data: scheduledMatchup, isLoading: matchupLoading, error: matchupError, refetch: retryMatchup } = useCurrentMatchup(currentWeek?.id);
   const opponentId = scheduledMatchup
     ? scheduledMatchup.user1_id === authUser?.id ? scheduledMatchup.user2_id : scheduledMatchup.user1_id
     : undefined;
@@ -53,7 +54,7 @@ export default function Matchup() {
   const isScheduled = scheduledMatchup?.status === 'scheduled';
   const canShowGameData = isLiveGame || isFinal;
 
-  const { data: scoresMap, isLoading: scoresLoading } = useMatchupScores(currentWeek?.id, userIds);
+  const { data: scoresMap, isLoading: scoresLoading, error: scoresError, refetch: retryScores } = useMatchupScores(currentWeek?.id, userIds);
   const { data: activityEvents, isLoading: activityLoading, setIsAtTop } = useMatchupActivity({
     weekId: canShowGameData ? currentWeek?.id : undefined,
     userIds,
@@ -103,12 +104,13 @@ export default function Matchup() {
     onError: (error: Error) => toast.error(error.message || 'Could not send taunt'),
   });
 
+  if (leagueError || matchupError || scoresError) return <div className="min-h-screen px-4 py-12 pb-24"><LoadError label="your matchup" onRetry={() => { void retryLeague(); if (currentWeek?.id) void retryMatchup(); if (currentWeek?.id && userIds.length === 2) void retryScores(); }} /></div>;
   const isLoading = leagueLoading || matchupLoading || scoresLoading;
-  if (isLoading) return <div className="min-h-screen bg-background pb-24"><div className="p-4 space-y-4"><Skeleton className="h-48 w-full rounded-xl" /><Skeleton className="h-12 w-full" /><Skeleton className="h-64 w-full rounded-xl" /></div></div>;
+  if (isLoading) return <div className="arena-shell min-h-screen pb-24"><div className="p-4 space-y-4"><Skeleton className="h-48 w-full rounded-xl" /><Skeleton className="h-12 w-full" /><Skeleton className="h-64 w-full rounded-xl" /></div></div>;
 
   if (!currentWeek || !scheduledMatchup || !opponent || !currentMember) {
     const hasEnoughMembers = members.length > 1;
-    return <div className="min-h-screen bg-background pb-24 flex items-center justify-center"><div className="text-center p-8 max-w-sm"><div className="text-5xl mb-4">{hasEnoughMembers ? '🏟️' : '👥'}</div><h2 className="text-xl font-bold mb-2">{hasEnoughMembers ? 'No Matchup This Week' : 'Invite an Opponent'}</h2><p className="text-muted-foreground text-sm">{hasEnoughMembers ? 'You have a bye this week. Keep scoring for season points and get ready for your next opponent.' : 'Head-to-head competition starts once another player joins your league.'}</p></div></div>;
+    return <div className="arena-shell min-h-screen pb-24 flex items-center justify-center"><div className="text-center p-8 max-w-sm"><div className="text-5xl mb-4">{hasEnoughMembers ? '🏟️' : '👥'}</div><h2 className="text-xl font-bold mb-2">{hasEnoughMembers ? 'No Matchup This Week' : 'Invite an Opponent'}</h2><p className="text-muted-foreground text-sm">{hasEnoughMembers ? 'You have a bye this week. Keep scoring for season points and get ready for your next opponent.' : 'Head-to-head competition starts once another player joins your league.'}</p></div></div>;
   }
 
   const battleHeadline = isScheduled
@@ -132,10 +134,10 @@ export default function Matchup() {
     : 0;
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="arena-shell min-h-screen pb-24">
       <MatchupScoreboard user={userParticipant} opponent={opponentParticipant} weekNumber={currentWeek.week_number} weekStartDate={currentWeek.start_date} weekEndDate={currentWeek.end_date} status={scheduledMatchup.status} />
-      <main className="px-4 py-4 space-y-5">
-        <section className="card-elevated rounded-xl p-4"><div className="flex items-center justify-between"><div className="flex items-center gap-3"><div className={`w-10 h-10 rounded-lg flex items-center justify-center text-lg ${isScheduled ? 'bg-secondary/20' : isFinal ? 'bg-muted' : isWinning ? 'bg-primary/20' : isTied ? 'bg-secondary/20' : 'bg-loss/20'}`}>{isScheduled ? <Clock className="w-5 h-5 text-secondary" /> : isFinal ? (isWinning ? '🏆' : isTied ? '🤝' : '🏁') : isWinning ? '🛡️' : isTied ? '⚖️' : '⚔️'}</div><div><p className="font-semibold text-sm">{battleHeadline}</p><p className="text-xs text-muted-foreground">{battleSubtext}</p></div></div>{isLiveGame && <div className="flex items-center gap-1"><TrendingUp className={`w-4 h-4 ${isWinning ? 'text-primary' : 'text-muted-foreground'}`} /><span className="text-xs text-muted-foreground">vs {opponentParticipant.display_name}</span></div>}</div></section>
+      <main className="arena-content px-4 sm:px-8 py-5 space-y-5">
+        <section className="arena-panel p-4"><div className="flex items-center justify-between"><div className="flex items-center gap-3"><div className={`w-10 h-10 rounded-lg flex items-center justify-center text-lg ${isScheduled ? 'bg-secondary/20' : isFinal ? 'bg-muted' : isWinning ? 'bg-primary/20' : isTied ? 'bg-secondary/20' : 'bg-loss/20'}`}>{isScheduled ? <Clock className="w-5 h-5 text-secondary" /> : isFinal ? (isWinning ? '🏆' : isTied ? '🤝' : '🏁') : isWinning ? '🛡️' : isTied ? '⚖️' : '⚔️'}</div><div><p className="font-semibold text-sm">{battleHeadline}</p><p className="text-xs text-muted-foreground">{battleSubtext}</p></div></div>{isLiveGame && <div className="flex items-center gap-1"><TrendingUp className={`w-4 h-4 ${isWinning ? 'text-primary' : 'text-muted-foreground'}`} /><span className="text-xs text-muted-foreground">vs {opponentParticipant.display_name}</span></div>}</div></section>
 
         <section className="rounded-xl border border-border bg-card/70 p-4">
           <div className="flex items-center gap-2"><History className="w-4 h-4 text-secondary" /><p className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">Rivalry</p></div>
@@ -154,7 +156,7 @@ export default function Matchup() {
           <motion.button whileTap={{ scale: 0.98 }} onClick={() => setTauntOpen(true)} className="p-4 rounded-xl bg-muted flex items-center justify-center gap-2"><MessageCircle className="w-5 h-5 text-secondary" /><span className="font-semibold text-sm">Send Taunt</span></motion.button>
         </div>}
 
-        {canShowGameData && <Tabs defaultValue="activity" className="w-full"><TabsList className="grid w-full grid-cols-2 mb-3"><TabsTrigger value="activity" className="flex items-center gap-1.5"><Activity className="w-4 h-4" /><span>{isFinal ? 'Game Activity' : 'Live Activity'}</span>{activityEvents && activityEvents.length > 0 && <span className="text-[10px] bg-primary/20 text-primary px-1.5 py-0.5 rounded-full ml-1">{activityEvents.length}</span>}</TabsTrigger><TabsTrigger value="tasks" className="flex items-center gap-1.5"><ListChecks className="w-4 h-4" /><span>Task Battle</span></TabsTrigger></TabsList><TabsContent value="activity" className="mt-0"><div className="card-elevated rounded-xl p-3"><ActivityFeed events={activityEvents || []} currentUserId={authUser?.id} onScrollPositionChange={setIsAtTop} isLoading={activityLoading} /></div></TabsContent><TabsContent value="tasks" className="mt-0"><TaskBreakdown tasks={taskBreakdown || []} opponentName={opponentParticipant.display_name} isLoading={tasksLoading} /></TabsContent></Tabs>}
+        {canShowGameData && <Tabs defaultValue="activity" className="w-full"><TabsList className="grid w-full grid-cols-2 mb-3"><TabsTrigger value="activity" className="flex items-center gap-1.5"><Activity className="w-4 h-4" /><span>{isFinal ? 'Game Activity' : 'Live Activity'}</span>{activityEvents && activityEvents.length > 0 && <span className="text-[10px] bg-primary/20 text-primary px-1.5 py-0.5 rounded-full ml-1">{activityEvents.length}</span>}</TabsTrigger><TabsTrigger value="tasks" className="flex items-center gap-1.5"><ListChecks className="w-4 h-4" /><span>Task Battle</span></TabsTrigger></TabsList><TabsContent value="activity" className="mt-0"><div className="arena-panel p-3"><ActivityFeed events={activityEvents || []} currentUserId={authUser?.id} onScrollPositionChange={setIsAtTop} isLoading={activityLoading} /></div></TabsContent><TabsContent value="tasks" className="mt-0"><TaskBreakdown tasks={taskBreakdown || []} opponentName={opponentParticipant.display_name} isLoading={tasksLoading} /></TabsContent></Tabs>}
       </main>
 
       <Dialog open={tauntOpen} onOpenChange={setTauntOpen}><DialogContent className="max-w-sm rounded-2xl"><DialogHeader><DialogTitle>Send a taunt</DialogTitle><DialogDescription>Keep it competitive. {opponentParticipant.display_name} will get an in-app notification.</DialogDescription></DialogHeader><div className="space-y-2">{QUICK_TAUNTS.map((taunt) => <button key={taunt} onClick={() => sendTaunt.mutate(taunt)} disabled={sendTaunt.isPending} className="w-full p-3 rounded-xl bg-muted hover:bg-secondary/15 text-left text-sm transition-colors">{taunt}</button>)}</div><div className="space-y-2 pt-2"><Textarea value={customTaunt} onChange={(event) => setCustomTaunt(event.target.value.slice(0, 160))} placeholder="Write your own…" rows={3} /><div className="flex items-center justify-between"><span className="text-[10px] text-muted-foreground">{customTaunt.length}/160</span><Button onClick={() => sendTaunt.mutate(customTaunt.trim())} disabled={!customTaunt.trim() || sendTaunt.isPending}>Send</Button></div></div></DialogContent></Dialog>

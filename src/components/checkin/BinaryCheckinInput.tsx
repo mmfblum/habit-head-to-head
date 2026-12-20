@@ -40,7 +40,7 @@ export function BinaryCheckinInput({ value, onChange, disabled = false, label = 
           disabled={disabled}
         >
           <Check className="w-4 h-4" />
-          Done — score it
+          Done
         </motion.button>
       </div>
     </div>

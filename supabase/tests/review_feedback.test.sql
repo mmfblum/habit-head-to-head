@@ -153,13 +153,15 @@ select ok(
   'Stopped Eating After 8 PM is available as an active nutrition task'
 );
 
+select set_config('test.league_one_invite', (select invite_code from public.leagues where name='League One'), true);
+
 -- Join the friend to League One, then prove league members can comment and
 -- outsiders/anonymous users cannot read the comments table directly.
 set local role authenticated;
 set local request.jwt.claim.sub = '66666666-6666-4666-8666-666666666666';
 select lives_ok(
   $$
-  select public.join_league_by_code((select invite_code from public.leagues where name='League One'))
+  select public.join_league_by_code(current_setting('test.league_one_invite'))
   $$,
   'A user who already may have other memberships can still join another league'
 );

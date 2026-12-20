@@ -210,6 +210,8 @@ export function DeviceSyncCard({ tasks, date = new Date() }: DeviceSyncCardProps
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nativeReady, mappedCount]);
 
+  if (!nativeReady || mappedCount === 0) return null;
+
   return (
     <div className={`rounded-2xl border p-4 mb-4 ${
       nativeReady ? 'border-primary/30 bg-primary/5' : 'border-border bg-card/60'

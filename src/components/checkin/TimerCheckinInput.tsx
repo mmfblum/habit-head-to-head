@@ -46,7 +46,7 @@ export function TimerCheckinInput({
   const [elapsedSeconds, setElapsedSeconds] = useState(value * 60);
   const [startedAt, setStartedAt] = useState<string | null>(null);
   
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const startTimeRef = useRef<number>(0);
   const pausedTimeRef = useRef<number>(0);
 

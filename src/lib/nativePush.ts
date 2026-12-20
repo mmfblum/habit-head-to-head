@@ -1,9 +1,7 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, type PermissionState, type PluginListenerHandle } from '@capacitor/core';
 import {
   PushNotifications,
   type ActionPerformed,
-  type PermissionState,
-  type PluginListenerHandle,
 } from '@capacitor/push-notifications';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';

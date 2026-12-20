@@ -1,3 +1,4 @@
+import type { Json } from '@/integrations/supabase/types';
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, Settings2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -20,7 +21,7 @@ export interface TaskConfigOverrides {
   custom_name?: string;
   custom_description?: string;
   daily_limit_minutes?: number;
-  [key: string]: unknown;
+  [key: string]: Json | undefined;
 }
 
 interface TaskConfigurationPanelProps {

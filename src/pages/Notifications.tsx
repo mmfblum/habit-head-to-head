@@ -1,14 +1,15 @@
+import { LoadError } from '@/components/LoadError';
 import { Bell } from 'lucide-react';
 import { useNotifications, useMarkNotificationRead } from '@/hooks/useNotifications';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
 export default function Notifications() {
-  const { data, isLoading, error } = useNotifications();
+  const { data, isLoading, error, refetch } = useNotifications();
   const markRead = useMarkNotificationRead();
 
   if (isLoading) return <div className="p-4 text-muted-foreground">Loading notifications…</div>;
-  if (error) return <div className="p-4 text-destructive">Failed to load notifications.</div>;
+  if (error) return <div className="px-4 py-12 pb-24"><LoadError label="notifications" onRetry={() => { void refetch(); }} /></div>;
 
   return (
     <div className="min-h-screen bg-background pb-20">
