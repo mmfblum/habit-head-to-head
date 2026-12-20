@@ -8,7 +8,7 @@ import { useWeekMatchups } from '@/hooks/useCurrentMatchup';
 import { useIsLeagueAdmin } from '@/hooks/useLeagueTaskConfigs';
 import { useStartSeason } from '@/hooks/useSeasonActions';
 import { useAuth } from '@/hooks/useAuth';
-import { getCompetitionWeekPhase, formatWeekKickoff } from '@/lib/competition';
+import { getCompetitionWeekPhase, formatWeekKickoff, nextKickoff } from '@/lib/competition';
 import { Crown, ListOrdered, Trophy, Share2, Settings, Swords, Loader2, Zap, Play, Users, Clock } from 'lucide-react';
 import { CreateLeagueWizard } from '@/components/league/CreateLeagueWizard';
 import { LeagueSwitcher } from '@/components/league/LeagueSwitcher';
@@ -16,7 +16,10 @@ import { toast } from 'sonner';
 import { ManageTasksDialog } from '@/components/league/ManageTasksDialog';
 import { InitialTaskSetupDialog } from '@/components/league/InitialTaskSetupDialog';
 import { useLeagueTaskConfigs } from '@/hooks/useLeagueTaskConfigs';
-import { addDays, format, parseISO } from 'date-fns';
+import { format, parseISO } from 'date-fns';
+import { getPublicAppUrl } from '@/lib/publicUrl';
+import { shareZrizinLink } from '@/lib/nativeShare';
+import { getConfiguredTaskName, type TaskConfigForNaming } from '@/lib/taskNaming';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { AccountabilityShareCard } from '@/components/solo/AccountabilityShareCard';
@@ -37,7 +40,7 @@ export default function League() {
   const currentSeasonId = league?.current_season?.id;
   const { data: taskConfigs } = useLeagueTaskConfigs(currentSeasonId);
   const currentWeek = league?.current_week;
-  const weekPhase = getCompetitionWeekPhase(currentWeek?.start_date, currentWeek?.end_date);
+  const weekPhase = getCompetitionWeekPhase(currentWeek?.start_date, currentWeek?.end_date, league?.today);
   const isLeaderboard = league?.game_format === 'leaderboard';
   const isSolo = league?.game_format === 'solo';
   const isHeadToHead = league?.game_format === 'head_to_head';
@@ -98,14 +101,29 @@ export default function League() {
     ? league.members.find((member) => !scheduledIds.has(member.user_id))
     : undefined;
 
-  const nextWeekStart = currentWeek
-    ? format(addDays(parseISO(currentWeek.end_date), 1), 'MMM d')
-    : undefined;
-
-  const copyInviteCode = () => {
-    if (league.invite_code) {
-      navigator.clipboard.writeText(league.invite_code);
+  const kickoff = nextKickoff(league.today);
+  const startsToday = kickoff.getDay() === parseISO(league.today).getDay();
+  const canInvite = !!league.invite_code && (isDraft || (isActive && league.today < currentSeason.start_date));
+  const copyInviteCode = async () => {
+    if (!league.invite_code) return;
+    try {
+      await navigator.clipboard.writeText(league.invite_code);
       toast.success('Invite code copied!');
+    } catch {
+      toast.info('Select and copy the code shown under the league name.');
+    }
+  };
+  const shareInvite = async () => {
+    if (!league.invite_code) return;
+    try {
+      const result = await shareZrizinLink({
+        title: league.name,
+        text: 'Join ' + league.name + ' on Zrizin',
+        url: getPublicAppUrl('/?join=' + encodeURIComponent(league.invite_code)),
+      });
+      if (result === 'copied') toast.success('Invitation link copied!');
+    } catch (error) {
+      if ((error as Error)?.name !== 'AbortError') await copyInviteCode();
     }
   };
 
@@ -157,17 +175,17 @@ export default function League() {
       <header className="sticky top-0 z-40 arena-header safe-top">
         <div className="arena-content px-4 sm:px-8 py-4">
           <div className="flex items-center justify-between gap-3">
-            <div>
+            <div className="min-w-0 break-words">
               <p className="arena-eyebrow mb-1">{headerEyebrow}</p>
               <LeagueSwitcher currentLeagueId={league.id} currentName={league.name} memberships={memberships} onSelect={selectLeague} onCreate={() => setShowCreateLeague(true)} />
             </div>
-            <div className="flex items-center gap-2">
-              {league.invite_code && (
-                <button onClick={copyInviteCode} className="w-9 h-9 rounded-full bg-muted flex items-center justify-center" aria-label="Share league code">
+            <div className="flex items-center gap-2 shrink-0">
+              {canInvite && (
+                <button onClick={shareInvite} className="w-9 h-9 rounded-full bg-muted flex items-center justify-center" aria-label="Share invite link">
                   <Share2 className="w-4 h-4 text-muted-foreground" />
                 </button>
               )}
-              {isAdmin && currentSeason && (
+              {isAdmin && isDraft && (
                 <button onClick={() => setShowManageTasks(true)} className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center hover:bg-primary/20 transition-colors" aria-label="League settings">
                   <Settings className="w-4 h-4 text-primary" />
                 </button>
@@ -175,7 +193,7 @@ export default function League() {
             </div>
           </div>
 
-          {league.invite_code && (
+          {canInvite && (
             <div className="mt-3 flex items-center gap-2">
               <span className="text-xs text-muted-foreground">Invite Code:</span>
               <button onClick={copyInviteCode}>
@@ -201,7 +219,7 @@ export default function League() {
             weekPoints={currentMember?.weekly_points ?? 0}
           />
         )}
-        {!isSolo && <PunishmentSettingsCard leagueId={league.id} isAdmin={!!isAdmin} />}
+
         {!currentSeason && (
           <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="arena-panel p-6 text-center">
             <Trophy className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
@@ -210,6 +228,9 @@ export default function League() {
           </motion.section>
         )}
 
+        {isDraft && isAdmin && enabledTaskCount > 0 && enabledTaskCount < 3 && (
+          <Button onClick={() => setShowManageTasks(true)}>Add goals to reach the minimum of 3</Button>
+        )}
         {isDraft && isAdmin && enabledTaskCount === 0 && currentSeason && (
           <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
             <Card className="border-2 border-dashed border-primary/50 bg-primary/5">
@@ -246,16 +267,22 @@ export default function League() {
                         ? 'Your goals are set. Start now and Week 1 begins today.'
                         : league.members.length < 2
                           ? `Your rules are set. Invite at least one ${isLeaderboard ? 'other player' : 'opponent'} before Week 1 can begin.`
-                          : isLeaderboard
-                            ? `${league.members.length} players are in. Starting now sets Week 1 for Sunday; everyone begins the weekly race at zero.`
-                            : `${league.members.length} players are in. Scheduling now locks the round-robin slate and sets Week 1 for the upcoming Sunday.`}
+                          : startsToday
+                            ? league.members.length + ' players are in. Starting today closes the roster immediately. Wait for everyone to join.'
+                            : league.members.length + ' players are in. Practice starts now. Friends can join until kickoff.'}
+                    </p>
+                    {!isSolo && <p className="text-sm font-semibold mt-2">
+                      {currentSeason.weeks_count} {currentSeason.weeks_count === 1 ? 'week' : 'weeks'} · Starts {format(kickoff, 'EEE, MMM d')} · {league.timeZone.replace(/_/g, ' ')}
+                    </p>}
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {isAdmin && !isSolo ? 'Once scheduled, the goals are locked.' : ''}
                     </p>
 
                     <div className="flex items-center gap-2 mt-4">
                       {!isSolo && league.members.length < 2 ? (
-                        <Button onClick={copyInviteCode} className="gap-2">
+                        <Button onClick={shareInvite} className="gap-2">
                           <Users className="w-4 h-4" />
-                          Copy Invite Code
+                          Share invite link
                         </Button>
                       ) : isAdmin ? (
                         <Button
@@ -305,7 +332,7 @@ export default function League() {
               <div className="flex items-center gap-2">
                 <ListOrdered className="w-4 h-4 text-pending" />
                 <h2 className="font-display font-semibold text-sm text-muted-foreground uppercase tracking-wider">
-                  Week {currentWeek.week_number} Leaderboard
+                  {currentWeek.week_number === 0 ? 'Practice' : 'Week ' + currentWeek.week_number} Leaderboard
                 </h2>
               </div>
               <span className={`text-[10px] uppercase tracking-wider font-bold ${isLiveWeek ? 'text-primary' : 'text-muted-foreground'}`}>
@@ -313,6 +340,11 @@ export default function League() {
               </span>
             </div>
 
+            {isLiveWeek && (
+              <p className="mb-3 text-xs text-muted-foreground">{currentWeek.week_number === 0
+                ? 'Practice points reset at kickoff on ' + formatWeekKickoff(currentSeason.start_date) + '.'
+                : 'Log or edit this week’s goals through ' + format(parseISO(currentWeek.end_date), 'EEE, MMM d') + ', 11:59 PM.'} {league.timeZone.replace(/_/g, ' ')}</p>
+            )}
             <div className="arena-panel overflow-hidden divide-y divide-border">
               {weeklySorted.map((member, index) => {
                 const rank = getWeeklyRank(member);
@@ -331,7 +363,8 @@ export default function League() {
                         {isMe ? 'You' : member.display_name || 'Player'}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {rank === 1 ? 'Setting the pace' : `${gap.toLocaleString()} pts off the lead`}
+                        {rank === 1 ? (weeklySorted[1]?.weekly_points === weeklyLeaderScore
+                          ? 'Tied for first' : weekPhase === 'completed' ? 'Winner' : 'Setting the pace') : `${gap.toLocaleString()} pts off the lead`}
                       </p>
                     </div>
                     <div className="text-right">
@@ -414,7 +447,7 @@ export default function League() {
           </section>
         )}
 
-        {!isSolo && (
+        {!isSolo && !(isActive && isLeaderboard && currentSeason.weeks_count === 1) && (
           <section>
             <div className="flex items-center gap-2 mb-3">
               <Trophy className="w-4 h-4 text-pending" />
@@ -423,7 +456,19 @@ export default function League() {
               </h2>
             </div>
 
-            {sortedMembers.length === 0 ? (
+            {isDraft ? (
+              <ul className="arena-panel divide-y divide-border px-4">
+                {league.members.map((member, index) => (
+                  <li key={member.id} className="flex items-center gap-3 py-3">
+                    <span className="rounded-full bg-primary/10 text-primary flex items-center justify-center w-9 h-9 overflow-hidden">
+                      {renderAvatar(member, index)}
+                    </span>
+                    <span className="text-sm font-semibold flex-1 truncate">{member.display_name}{member.user_id === user?.id ? ' (you)' : ''}</span>
+                    <span className="text-xs text-muted-foreground">{member.role === 'owner' ? 'Commissioner' : 'Joined'}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : sortedMembers.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
                 <p>No members yet. Share the invite code to add members.</p>
               </div>
@@ -445,7 +490,22 @@ export default function League() {
           </section>
         )}
 
-        {isLiveWeek && currentSeason && currentWeek && (
+        {isDraft && enabledTaskCount > 0 && (
+          <section className="arena-panel p-4">
+            <h2 className="font-display font-bold mb-3">Daily goals</h2>
+            <ul className="divide-y divide-border">
+              {taskConfigs?.filter(task => task.is_enabled).map(task => {
+                const config = { ...(task.task_template.default_config as object), ...(task.config_overrides as object) } as TaskConfigForNaming;
+                return <li key={task.id} className="flex items-center justify-between gap-2 py-2 text-sm">
+                  <span>{getConfiguredTaskName(task.task_template, config)}</span>
+                  <span className="font-semibold text-primary">{config.scoring_mode === 'binary' ? '+' + (config.binary_points ?? 3) : 'Variable'}</span>
+                </li>;
+              })}
+            </ul>
+          </section>
+        )}
+        {!isSolo && <PunishmentSettingsCard leagueId={league.id} isAdmin={!!isAdmin} />}
+        {isLiveWeek && currentSeason && currentWeek && currentSeason.weeks_count > 1 && (
           <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="arena-panel p-4">
             <div className="flex items-center justify-between mb-3">
               <span className="text-sm font-semibold">Season Progress</span>
@@ -475,7 +535,6 @@ export default function League() {
             open={showManageTasks}
             onOpenChange={setShowManageTasks}
             seasonId={currentSeason.id}
-            nextWeekStart={nextWeekStart}
           />
           <InitialTaskSetupDialog
             open={showInitialSetup}

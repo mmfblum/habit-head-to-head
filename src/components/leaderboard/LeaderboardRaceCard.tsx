@@ -23,8 +23,8 @@ export function LeaderboardRaceCard({ members, currentUserId, weekNumber = 1, on
   const current = sorted.find((member) => member.user_id === currentUserId);
   const rank = hasScoring ? getRank(sorted, currentUserId) : undefined;
   const leader = sorted[0];
-  const playerIndex = sorted.findIndex((member) => member.user_id === currentUserId);
-  const playerAhead = playerIndex > 0 ? sorted[playerIndex - 1] : undefined;
+  const playerAhead = current && sorted.filter(member => member.weekly_points > current.weekly_points).pop();
+  const tiedForLead = sorted.length > 1 && leader.weekly_points === sorted[1].weekly_points;
   const gapToNext = current && playerAhead ? Math.max(playerAhead.weekly_points - current.weekly_points + 1, 0) : 0;
   const gapToLead = current && leader ? Math.max(leader.weekly_points - current.weekly_points, 0) : 0;
   const secondPlace = sorted.find((member) => member.weekly_points < (leader?.weekly_points ?? 0));
@@ -37,7 +37,7 @@ export function LeaderboardRaceCard({ members, currentUserId, weekNumber = 1, on
     : !current || !rank
       ? 'Score a task to enter the race.'
       : rank === 1
-        ? secondPlace
+        ? secondPlace && !tiedForLead
           ? `You lead by ${leadMargin} pts.`
           : 'You are tied for the lead.'
         : gapToNext <= 1
@@ -54,7 +54,7 @@ export function LeaderboardRaceCard({ members, currentUserId, weekNumber = 1, on
     >
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-[10px] uppercase tracking-[0.18em] text-pending font-bold">Week {weekNumber} Leaderboard</p>
+          <p className="text-[10px] uppercase tracking-[0.18em] text-pending font-bold">{weekNumber === 0 ? 'Practice' : 'Week ' + weekNumber} Leaderboard</p>
           <div className="flex items-end gap-2 mt-2">
             <span className="arena-score text-5xl sm:text-6xl">{rank ? `#${rank}` : '—'}</span>
             <span className="text-sm text-muted-foreground pb-0.5">of {members.length}</span>

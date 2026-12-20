@@ -1,8 +1,8 @@
 import { LoadError } from '@/components/LoadError';
+import { parseISO } from 'date-fns';
 import { motion } from 'framer-motion';
 import { MatchupCard } from '@/components/MatchupCard';
 import { QuickStats } from '@/components/StatsGrid';
-import { TaskCard } from '@/components/TaskCard';
 import { LeaderboardRaceCard } from '@/components/leaderboard/LeaderboardRaceCard';
 import { AccountabilityShareCard } from '@/components/solo/AccountabilityShareCard';
 import { WeeklyRecapDialog } from '@/components/recap/WeeklyRecapDialog';
@@ -17,7 +17,7 @@ import { getCompetitionWeekPhase, formatWeekKickoff } from '@/lib/competition';
 import { isTaskGoalMet } from '@/lib/taskProgress';
 import { TASK_ICONS } from '@/types/checkin';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { User, Matchup, Task } from '@/lib/mockData';
+import type { User, Matchup } from '@/lib/mockData';
 
 function DashboardSkeleton() {
   return (
@@ -62,7 +62,7 @@ export default function Dashboard() {
   const isSolo = leagueDetails?.game_format === 'solo';
   const isHeadToHead = leagueDetails?.game_format === 'head_to_head';
   const currentWeek = leagueDetails?.current_week;
-  const weekPhase = getCompetitionWeekPhase(currentWeek?.start_date, currentWeek?.end_date);
+  const weekPhase = getCompetitionWeekPhase(currentWeek?.start_date, currentWeek?.end_date, leagueDetails?.today);
   const { data: scheduledMatchup, isLoading: matchupLoading, error: matchupError, refetch: retryMatchup } = useCurrentMatchup(
     isHeadToHead ? currentWeek?.id : undefined
   );
@@ -70,7 +70,7 @@ export default function Dashboard() {
   const hasActiveSeason = leagueDetails?.current_season?.status === 'active';
   const isLiveWeek = hasActiveSeason && weekPhase === 'live';
   const seasonId = isLiveWeek ? leagueDetails?.current_season?.id : undefined;
-  const { data: realTasks = [], isLoading: tasksLoading, error: tasksError, refetch: retryTasks } = useTasksWithCheckins(seasonId, new Date());
+  const { data: realTasks = [], isLoading: tasksLoading, error: tasksError, refetch: retryTasks } = useTasksWithCheckins(seasonId, leagueDetails?.today ? parseISO(leagueDetails.today) : undefined);
   const unreadCount = notifications.filter((notification) => !notification.read_at).length;
 
   if (leagueLoading || (isHeadToHead && matchupLoading)) return <DashboardSkeleton />;
@@ -134,41 +134,10 @@ export default function Dashboard() {
         : 'in_progress',
   } : null;
 
-  const transformedTasks: Task[] = realTasks.map((task) => {
-    const config = task.config as {
-      target?: number;
-      threshold?: number;
-      daily_limit_minutes?: number;
-      max_points?: number;
-      daily_cap?: number;
-      points_per_unit?: number;
-      custom_description?: string;
-    } | null;
-    const target = config?.daily_limit_minutes ?? config?.target ?? config?.threshold ?? 1;
-    const numericValue = task.todayCheckin?.numeric_value;
-    const durationValue = task.todayCheckin?.duration_minutes;
-    const booleanValue = task.todayCheckin?.boolean_value;
-    const currentValue = numericValue ?? durationValue ?? (booleanValue ? 1 : 0);
-
-    return {
-      id: task.id,
-      name: task.task_name,
-      icon: TASK_ICONS[task.template?.icon ?? 'activity'] ?? '📊',
-      description: config?.custom_description ?? task.template?.description ?? '',
-      type: 'custom' as const,
-      target,
-      unit: task.template?.unit ?? 'count',
-      pointsPerUnit: config?.points_per_unit ?? 1,
-      maxPoints: config?.max_points ?? config?.daily_cap ?? 100,
-      currentValue,
-      completed: isTaskGoalMet(task),
-      streakDays: 0,
-    };
-  });
-
-  const todayTasks = transformedTasks.slice(0, 3);
-  const completedCount = transformedTasks.filter((task) => task.completed).length;
-  const nextTask = transformedTasks.find((task) => !task.completed);
+  const todayTasks = realTasks.slice(0, 3);
+  const completedCount = realTasks.filter(isTaskGoalMet).length;
+  const nextTask = realTasks.find(task => !task.todayCheckin);
+  const remaining = realTasks.filter(task => !task.todayCheckin).length;
 
   const weeklySorted = [...leagueDetails.members].sort((a, b) => b.weekly_points - a.weekly_points);
   const hasWeeklyScoring = weeklySorted.some((member) => member.weekly_points > 0);
@@ -233,7 +202,7 @@ export default function Dashboard() {
         <section>
           {isSolo ? (
             <AccountabilityShareCard leagueId={leagueDetails.id} />
-          ) : isLeaderboard && currentWeek ? (
+          ) : isLeaderboard && hasActiveSeason && currentWeek ? (
             <LeaderboardRaceCard
               members={leagueDetails.members}
               currentUserId={user?.id}
@@ -303,7 +272,7 @@ export default function Dashboard() {
           )}
         </section>
 
-        {isLiveWeek && transformedTasks.length > 0 && (
+        {isLiveWeek && realTasks.length > 0 && (
           <motion.button
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -317,12 +286,12 @@ export default function Dashboard() {
               {nextTask ? <Zap className="w-5 h-5 text-secondary" /> : <CheckCircle2 className="w-5 h-5 text-primary" />}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">{nextTask ? 'Make a move' : 'Perfect day'}</p>
-              <p className="font-semibold text-sm truncate">{nextTask ? `Score ${nextTask.name}` : 'Every goal is scored'}</p>
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">{nextTask ? 'Make a move' : 'All tasks logged'}</p>
+              <p className="font-semibold text-sm truncate">{nextTask ? `Score ${nextTask.task_name}` : 'Every goal is scored'}</p>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {nextTask
-                  ? `${transformedTasks.length - completedCount} scoring chance${transformedTasks.length - completedCount === 1 ? '' : 's'} left today`
-                  : `${completedCount}/${transformedTasks.length} goals hit today`}
+                  ? `${remaining} scoring chance${remaining === 1 ? '' : 's'} left today`
+                  : `${completedCount}/${realTasks.length} goals hit today`}
               </p>
             </div>
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
@@ -335,7 +304,7 @@ export default function Dashboard() {
               <h2 className="font-display font-semibold text-sm text-muted-foreground uppercase tracking-wider">Today's Scorecard</h2>
               {isLiveWeek && (
                 <span className="text-xs bg-primary/20 text-primary px-2 py-0.5 rounded-full font-semibold">
-                  {completedCount}/{transformedTasks.length}
+                  {completedCount}/{realTasks.length}
                 </span>
               )}
             </div>
@@ -348,32 +317,42 @@ export default function Dashboard() {
             </div>
           ) : todayTasks.length > 0 ? (
             <div className="space-y-3">
-              {todayTasks.map((task) => <TaskCard key={task.id} task={task} />)}
+              {todayTasks.map(task => (
+                <button type="button" key={task.id} onClick={() => navigate('/tasks')}
+                  className="arena-panel w-full flex items-center gap-3 text-left p-4">
+                  <span aria-hidden="true">{TASK_ICONS[task.template?.icon ?? 'activity'] ?? '📋'}</span>
+                  <span className="flex-1 text-sm font-semibold">{task.task_name}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {!task.todayCheckin ? 'Log now' : isTaskGoalMet(task) ? 'Goal met' : 'Missed'}
+                  </span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              ))}
             </div>
           ) : (
             <button onClick={() => navigate('/tasks')} className="w-full p-5 rounded-xl bg-muted/40 text-left">
               <p className="font-semibold text-sm">
                 {hasActiveSeason && weekPhase === 'scheduled'
                   ? `Check-ins unlock ${formatWeekKickoff(currentWeek?.start_date)}`
-                  : isLiveWeek ? 'No tasks configured' : 'Season not active yet'}
+                  : isLiveWeek ? 'No tasks configured' : weekPhase === 'completed' && hasActiveSeason ? 'Scoring is closed' : 'Season not active yet'}
               </p>
               <p className="text-xs text-muted-foreground mt-1">
                 {hasActiveSeason && weekPhase === 'scheduled'
                   ? isLeaderboard
                     ? 'The leaderboard opens Sunday. Everyone starts the week at zero.'
                     : 'Your matchup is set. Week 1 begins on Sunday.'
-                  : isLiveWeek ? 'Open Tasks to review your league setup.' : 'Finish league setup to begin earning points.'}
+                  : isLiveWeek ? 'Open Tasks to review your league setup.' : weekPhase === 'completed' && hasActiveSeason ? 'Open League for the final results.' : 'Finish league setup to begin earning points.'}
               </p>
             </button>
           )}
 
-          {transformedTasks.length > 3 && (
+          {realTasks.length > 3 && (
             <motion.button
               whileTap={{ scale: 0.98 }}
               onClick={() => navigate('/tasks')}
               className="w-full mt-3 py-3 rounded-xl bg-muted/50 text-sm text-muted-foreground hover:bg-muted transition-colors"
             >
-              View all {transformedTasks.length} scoring tasks
+              View all {realTasks.length} scoring tasks
             </motion.button>
           )}
         </section>
@@ -387,7 +366,7 @@ export default function Dashboard() {
             <div className="grid grid-cols-2 gap-3">
               <div className="arena-panel p-4">
                 <Target className="w-4 h-4 text-primary mb-2" />
-                <p className="score-text text-2xl">{completedCount}/{transformedTasks.length}</p>
+                <p className="score-text text-2xl">{completedCount}/{realTasks.length}</p>
                 <p className="text-xs text-muted-foreground mt-1">Goals hit today</p>
               </div>
               <div className="arena-panel p-4">

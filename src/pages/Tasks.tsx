@@ -1,6 +1,6 @@
 import { LoadError } from '@/components/LoadError';
 import { useState } from 'react';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { Link, useNavigate } from 'react-router-dom';
 import { Progress } from '@/components/ui/progress';
 import { ChevronLeft, ChevronRight, Calendar, Eye, Flag, ListFilter, Zap } from 'lucide-react';
@@ -18,43 +18,41 @@ import { cn } from '@/lib/utils';
 export default function Tasks() {
   const navigate = useNavigate();
   const { data: leagueDetails, isLoading: leagueLoading, error: leagueError, refetch: retryLeague } = useUserPrimaryLeague();
-  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const [selection, setSelection] = useState<{ day: string; today: string; weekId: string }>();
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
   const currentSeasonId = leagueDetails?.current_season?.id;
   const seasonStatus = leagueDetails?.current_season?.status;
   const currentWeek = leagueDetails?.current_week;
-  const weekPhase = getCompetitionWeekPhase(currentWeek?.start_date, currentWeek?.end_date);
+  const today = leagueDetails?.today ?? format(new Date(), 'yyyy-MM-dd');
+  const weekPhase = getCompetitionWeekPhase(currentWeek?.start_date, currentWeek?.end_date, today);
+  const dateKey = selection && selection.weekId === currentWeek?.id && selection.today === today
+    && selection.day >= currentWeek.start_date && selection.day <= today ? selection.day : today;
+  const selectedDate = parseISO(dateKey);
   const isLeaderboard = leagueDetails?.game_format === 'leaderboard';
   const isSolo = leagueDetails?.game_format === 'solo';
   const isHeadToHead = leagueDetails?.game_format === 'head_to_head';
   const isSeasonDraft = seasonStatus === 'draft';
   const isSeasonActive = seasonStatus === 'active';
-  const isWeekLive = isSeasonActive && weekPhase === 'live';
+  const isWeekLive = isSeasonActive && weekPhase === 'live' && !currentWeek?.is_locked;
   const isPreseason = isWeekLive && currentWeek?.week_number === 0;
   const activeSeasonId = isWeekLive ? currentSeasonId : undefined;
 
   const { data: tasks = [], isLoading: tasksLoading, error: tasksError, refetch: retryTasks } = useTasksWithCheckins(activeSeasonId, selectedDate);
-  const isToday = format(selectedDate, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd');
-  // A skipped optional task stays pending rather than becoming a synthetic
-  // failure. On prior days, unlogged clock/timestamp tasks are the exception:
-  // they represent an actual missed wake/bedtime input and count as unresolved.
-  const countedForProgress = tasks.filter((task) => !!task.todayCheckin || (!isToday && task.input_type === 'time'));
-  const completedCount = countedForProgress.filter(isTaskGoalMet).length;
-  const loggedCount = countedForProgress.length;
+  const isToday = dateKey === today;
+  const completedCount = tasks.filter(isTaskGoalMet).length;
   const scoringChancesLeft = tasks.filter((task) => !task.todayCheckin).length;
-  const progress = loggedCount > 0 ? (completedCount / loggedCount) * 100 : 0;
-
-  const goToPreviousDay = () => setSelectedDate((previous) => {
-    const next = new Date(previous);
-    next.setDate(next.getDate() - 1);
-    return next;
-  });
-  const goToNextDay = () => setSelectedDate((previous) => {
-    const next = new Date(previous);
-    next.setDate(next.getDate() + 1);
-    return next;
-  });
+  const progress = tasks.length ? (completedCount / tasks.length) * 100 : 0;
+  const selectDay = (date?: Date) => {
+    if (!date || !currentWeek) return;
+    const day = format(date, 'yyyy-MM-dd');
+    if (day >= currentWeek.start_date && day <= today) setSelection({ day, today, weekId: currentWeek.id });
+  };
+  const moveDay = (offset: number) => {
+    const next = new Date(selectedDate);
+    next.setDate(next.getDate() + offset);
+    selectDay(next);
+  };
 
   const categories = ['All', ...Array.from(new Set(tasks.map((task) => task.template?.category).filter(Boolean))).map((category) => String(category).replace(/^./, (letter) => letter.toUpperCase()))];
   const filteredTasks = activeCategory && activeCategory !== 'All'
@@ -68,9 +66,9 @@ export default function Tasks() {
     <div className="arena-shell min-h-screen pb-24">
       <header className="sticky top-0 z-40 arena-header safe-top">
         <div className="arena-content px-4 sm:px-8 py-4">
-          <div className="mb-3 flex items-center justify-between gap-3"><div><p className="arena-eyebrow">Zrizin · Daily discipline</p><h1 className="font-display text-2xl font-black tracking-tight">Your scorecard</h1></div><Button variant="outline" size="sm" className="shrink-0" onClick={() => navigate('/dashboard')}>Overview</Button></div>
+          <div className="mb-3 flex items-center justify-between gap-3"><div className="min-w-0"><p className="arena-eyebrow break-words">{leagueDetails?.name || 'Zrizin'}</p><h1 className="font-display text-2xl font-black tracking-tight">Your scorecard</h1></div><Button variant="outline" size="sm" className="shrink-0" onClick={() => navigate('/dashboard')}>Overview</Button></div>
           <div className="flex items-center justify-between mb-3">
-            <Button variant="ghost" size="icon" onClick={goToPreviousDay} aria-label="Previous day" disabled={!isWeekLive}>
+            <Button variant="ghost" size="icon" onClick={() => moveDay(-1)} aria-label="Previous day" disabled={!isWeekLive || dateKey === currentWeek?.start_date}>
               <ChevronLeft className="w-5 h-5" />
             </Button>
             <Popover>
@@ -78,15 +76,15 @@ export default function Tasks() {
                 <Button variant="ghost" className="gap-2" disabled={!isWeekLive}>
                   <Calendar className="w-4 h-4" />
                   <span className="font-display font-bold">
-                    {isWeekLive ? isPreseason ? 'Preseason Practice' : isToday ? 'Today’s Scoring' : format(selectedDate, 'EEE, MMM d') : 'Tasks'}
+                    {isWeekLive ? isToday ? 'Today · ' + format(selectedDate, 'MMM d') : format(selectedDate, 'EEE, MMM d') : 'Tasks'}
                   </span>
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0" align="center">
-                <CalendarComponent mode="single" selected={selectedDate} onSelect={(date) => date && setSelectedDate(date)} disabled={{ after: new Date() }} initialFocus className={cn('p-3 pointer-events-auto')} />
+                <CalendarComponent mode="single" selected={selectedDate} onSelect={selectDay} defaultMonth={selectedDate} disabled={[{ after: parseISO(today) }, { before: parseISO(currentWeek?.start_date ?? today) }]} initialFocus className={cn('p-3 pointer-events-auto')} />
               </PopoverContent>
             </Popover>
-            <Button variant="ghost" size="icon" onClick={goToNextDay} aria-label="Next day" disabled={!isWeekLive || isToday}>
+            <Button variant="ghost" size="icon" onClick={() => moveDay(1)} aria-label="Next day" disabled={!isWeekLive || isToday}>
               <ChevronRight className="w-5 h-5" />
             </Button>
           </div>
@@ -95,7 +93,7 @@ export default function Tasks() {
             <div className="arena-feature rounded-2xl p-4">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm text-muted-foreground">{isPreseason ? 'Practice Scorecard' : 'Daily Scorecard'}</span>
-                <span className="text-sm font-semibold">{completedCount} hit · {loggedCount} counted</span>
+                <span className="text-sm font-semibold">{completedCount} of {tasks.length} goals hit</span>
               </div>
               <Progress value={progress} className="h-2" />
               <div className="flex items-center justify-between mt-2">
@@ -131,7 +129,7 @@ export default function Tasks() {
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <p className="text-sm font-semibold">{isToday ? 'Today’s tasks' : `Tasks for ${format(selectedDate, 'MMM d')}`}</p>
-                <p className="text-xs text-muted-foreground">{filteredTasks.length} shown{activeCategory ? ` · ${activeCategory}` : ''}</p>
+                <p className="text-xs text-muted-foreground">{leagueDetails?.timeZone.replace(/_/g, ' ')} · Manual check-ins</p>
               </div>
               <Popover>
                 <PopoverTrigger asChild>
@@ -178,8 +176,8 @@ export default function Tasks() {
               {isSolo
                 ? 'Finish your Solo scorecard setup, then start tracking immediately.'
                 : isLeaderboard
-                  ? 'League rules are set before kickoff. Once the commissioner starts the season, preseason practice opens immediately and the first official leaderboard starts Sunday.'
-                  : 'League rules are set before kickoff. Once the commissioner starts the season, preseason practice opens immediately and the first official matchup starts Sunday.'}
+                  ? 'The commissioner can open the leaderboard from League once everyone has joined. Scoring runs Sunday through Saturday.'
+                  : 'The commissioner can schedule matchups from League once everyone has joined. Scoring runs Sunday through Saturday.'}
             </p>
             <Button onClick={() => navigate('/league')}>Go to {isSolo ? 'Progress' : 'League'}</Button>
           </div>
@@ -203,6 +201,7 @@ export default function Tasks() {
           </div>
         ) : isWeekLive ? (
           <DailyCheckinList
+            key={dateKey}
             tasks={filteredTasks}
             date={selectedDate}
             isLoading={tasksLoading || leagueLoading}
@@ -210,7 +209,10 @@ export default function Tasks() {
             powerPlayEnabled={isHeadToHead && !isPreseason && isToday}
           />
         ) : (
-          <div className="text-center py-12 text-muted-foreground"><p className="text-sm">This scoring week is closed.</p></div>
+          <div className="arena-panel text-center p-6 space-y-4">
+            <h2 className="font-display font-bold text-xl">Scoring is closed</h2>
+            <Button onClick={() => navigate('/league')}>See final results</Button>
+          </div>
         )}
       </main>
     </div>

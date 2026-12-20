@@ -185,7 +185,8 @@ export default function Auth() {
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="bg-muted/50 rounded-lg p-4 space-y-2">
-                <p className="text-sm text-muted-foreground">Click the link in your email to verify your account and start competing with friends.</p>
+                <p className="text-sm text-muted-foreground">Open the verification link in your email to finish signing up.</p>
+                {inviteCode && <p className="text-sm">If the invitation doesn’t reopen, tap the original link again or use code <strong className="font-mono break-all">{inviteCode.toUpperCase()}</strong>.</p>}
                 <p className="text-sm text-muted-foreground">Already have an account? You may be able to sign in without a new email.</p>
               </div>
               <div className="space-y-3">
@@ -288,7 +289,13 @@ export default function Auth() {
             <div aria-hidden="true" className="pointer-events-none absolute -inset-4 -z-10 rotate-3 rounded-[2rem] border border-white/65 bg-white/20 shadow-xl shadow-slate-800/10" />
             <div className="relative w-full">
         <Card className="border-white/70 bg-card/95 shadow-2xl shadow-slate-900/15 backdrop-blur-xl rounded-2xl">
-          <Tabs defaultValue="signin" className="w-full">
+          {inviteCode && (
+            <div className="mx-4 mt-4 rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-950">
+              <p className="font-bold">You’ve been invited to play</p>
+              <p>Sign up or sign in, then tap Join This League. Your code is <strong className="font-mono break-all">{inviteCode.toUpperCase()}</strong>.</p>
+            </div>
+          )}
+          <Tabs defaultValue={inviteCode && !pendingEmail ? 'signup' : 'signin'} className="w-full">
             <TabsList className="grid w-full grid-cols-2 m-1 rounded-xl" style={{ width: 'calc(100% - 8px)' }}><TabsTrigger value="signin">Sign In</TabsTrigger><TabsTrigger value="signup">Sign Up</TabsTrigger></TabsList>
             <TabsContent value="signin">
               <CardHeader><CardTitle className="font-display">Welcome Back</CardTitle><CardDescription>Sign in to keep your progress going</CardDescription></CardHeader>

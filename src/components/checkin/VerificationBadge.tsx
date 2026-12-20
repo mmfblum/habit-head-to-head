@@ -87,7 +87,7 @@ export function VerificationBadge({
         className
       )}>
         <ShieldCheck className="w-3 h-3" />
-        <span>Verified</span>
+        <span>Logged</span>
       </div>
     );
   }

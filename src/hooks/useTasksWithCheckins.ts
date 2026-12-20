@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { format } from 'date-fns';
 import type { TaskWithTemplate, CheckinValue } from '@/types/checkin';
-import type { Tables } from '@/integrations/supabase/types';
+import type { Tables, TablesUpdate, Json } from '@/integrations/supabase/types';
 
 type TaskInstance = Tables<'task_instances'>;
 type TaskTemplate = Tables<'task_templates'>;
@@ -93,12 +93,12 @@ export function useSubmitCheckin() {
         .maybeSingle();
 
       if (lookupError) throw lookupError;
-      const baseData: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      const baseData: TablesUpdate<'daily_checkins'> = { updated_at: new Date().toISOString() };
       if (value.boolean_value !== undefined) baseData.boolean_value = value.boolean_value;
       if (value.numeric_value !== undefined) baseData.numeric_value = value.numeric_value;
       if (value.time_value !== undefined && value.time_value !== '') baseData.time_value = value.time_value;
       if (value.duration_minutes !== undefined) baseData.duration_minutes = value.duration_minutes;
-      if (value.metadata !== undefined) baseData.metadata = value.metadata;
+      if (value.metadata !== undefined) baseData.metadata = value.metadata as Json;
 
       let savedCheckin: DailyCheckin;
 
@@ -119,7 +119,7 @@ export function useSubmitCheckin() {
             user_id: user.id,
             checkin_date: checkinDate,
             ...baseData,
-          } as never)
+          })
           .select('*')
           .single();
         if (error?.code === '23505') {

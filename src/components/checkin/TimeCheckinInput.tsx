@@ -29,14 +29,15 @@ export function TimeCheckinInput({ value, onChange, disabled = false, label = 'T
     const [targetHours, targetMinutes] = targetTime.split(':').map(Number);
     const valueTotal = valueHours * 60 + valueMinutes;
     const targetTotal = targetHours * 60 + targetMinutes;
+    if (isBefore && targetTotal >= 720 && valueTotal < 720) return false;
     return isBefore ? valueTotal <= targetTotal : valueTotal >= targetTotal;
   };
   const targetMet = meetsTarget();
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-sm text-muted-foreground">{label}</span>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs text-muted-foreground">{label}</span>
         {targetTime && <span className="text-xs text-muted-foreground">Target: {isBefore ? 'by' : 'after'} {friendlyTime(targetTime)}</span>}
       </div>
       <ClockTimePicker value={localValue} onChange={(next) => { setLocalValue(next); onChange(next); }} disabled={disabled} className={cn(targetMet === true && 'border-primary ring-1 ring-primary/20', targetMet === false && 'border-loss ring-1 ring-loss/20')} />

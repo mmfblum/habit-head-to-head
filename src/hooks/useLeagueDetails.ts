@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { getLocalISODate } from '@/lib/date';
+import { leagueDay } from '@/lib/date';
 import { useAuth } from './useAuth';
 import type { LeagueGameFormat } from './useLeagues';
 
@@ -22,6 +22,8 @@ export interface LeagueMemberWithProfile {
 }
 
 export interface LeagueDetails {
+  today: string;
+  timeZone: string;
   id: string;
   name: string;
   description: string | null;
@@ -49,7 +51,7 @@ export interface LeagueDetails {
   members: LeagueMemberWithProfile[];
 }
 
-export function useLeagueDetails(leagueId?: string) {
+export function useLeagueDetails(leagueId?: string, watch = false) {
   const { user } = useAuth();
 
   return useQuery({
@@ -84,9 +86,17 @@ export function useLeagueDetails(leagueId?: string) {
       if (seasonsError) throw seasonsError;
       const currentSeason = seasons?.[0] || null;
 
+      const { data: members, error: membersError } = await supabase
+        .from('league_members')
+        .select(`id,user_id,role,profiles(display_name,avatar_url,timezone)`)
+        .eq('league_id', leagueId);
+      if (membersError) throw membersError;
+
+      const owner = members?.find(member => member.user_id === league.created_by);
+      const timeZone = (owner?.profiles as { timezone?: string } | null)?.timezone || 'America/New_York';
+      const today = leagueDay(timeZone);
       let currentWeek = null;
       if (currentSeason) {
-        const today = getLocalISODate();
         const { data: weeks, error: weeksError } = await supabase
           .from('weeks')
           .select('*')
@@ -121,12 +131,6 @@ export function useLeagueDetails(leagueId?: string) {
           }
         }
       }
-
-      const { data: members, error: membersError } = await supabase
-        .from('league_members')
-        .select(`id,user_id,role,profiles(display_name,avatar_url)`)
-        .eq('league_id', leagueId);
-      if (membersError) throw membersError;
 
       const standingsMap = new Map<string, {
         total_points: number;
@@ -206,6 +210,8 @@ export function useLeagueDetails(leagueId?: string) {
       });
 
       return {
+        today,
+        timeZone,
         id: league.id,
         name: league.name,
         description: league.description,
@@ -234,7 +240,10 @@ export function useLeagueDetails(leagueId?: string) {
       };
     },
     enabled: !!user && !!leagueId,
-    staleTime: 15_000,
+    staleTime: 10_000,
+    // Only the shared nav polls. Hidden tabs pause and refresh on return.
+    refetchInterval: watch ? 30_000 : false,
+    refetchOnWindowFocus: watch ? 'always' : true,
   });
 }
 
@@ -247,7 +256,7 @@ export interface UserLeagueMembership {
   } | null;
 }
 
-export function useUserPrimaryLeague() {
+export function useUserPrimaryLeague(watch = false) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const selectionKey = ['selected-league', user?.id] as const;
@@ -283,7 +292,7 @@ export function useUserPrimaryLeague() {
     ? selectedPreference
     : memberships[0]?.league_id;
 
-  const leagueDetails = useLeagueDetails(selectedLeagueId);
+  const leagueDetails = useLeagueDetails(selectedLeagueId, watch);
 
   const selectLeague = (leagueId: string) => {
     if (!user?.id || !memberships.some((membership) => membership.league_id === leagueId)) return;

@@ -130,6 +130,36 @@ try {
   await returnPage.getByRole('heading', { name: 'Make today count.', exact: true }).waitFor();
   await reopened.close();
   console.log('PASS: remembered session opens directly to scorecard; overview remains accessible');
+  // Both users already have a league. Start a separate, one-week leaderboard
+  // and verify the server score from the other player's browser.
+  const cup = 'Friends ' + id;
+  await owner.goto(origin + '/create-league');
+  await owner.locator('#name').fill(cup);
+  await owner.getByRole('button', { name: /^Leaderboard/ }).click();
+  await owner.getByRole('button', { name: /1 week · Friendly challenge/ }).click();
+  await owner.getByRole('button', { name: 'Create League', exact: true }).click();
+  const cupCode = (await owner.locator('p.font-mono').innerText()).trim();
+  const invite = origin + '/?join=' + encodeURIComponent(cupCode);
+  await owner.getByRole('button', { name: 'Go to League', exact: true }).click();
+  await friend.goto(invite);
+  await friend.getByRole('button', { name: 'Join This League', exact: true }).click();
+  await friend.waitForURL('**/league');
+  await friend.getByRole('heading', { name: cup }).waitFor();
+  await owner.goto(invite);
+  await owner.getByRole('button', { name: 'Start Leaderboard', exact: true }).click();
+  await owner.getByRole('heading', { name: /^(Practice|Week 1) Leaderboard$/i }).waitFor();
+  await owner.goto(origin + '/tasks');
+  await owner.getByRole('button', { name: 'Done +3', exact: true }).first().click();
+  await owner.getByText(/1 of .* goals hit/).waitFor();
+  await friend.goto(invite);
+  await friend.getByRole('heading', { name: /^(Practice|Week 1) Leaderboard$/i }).waitFor();
+  await friend.getByText('3 pts off the lead', { exact: true }).waitFor();
+  await owner.locator('summary').click();
+  await owner.locator('details').getByRole('button', { name: 'Missed', exact: true }).first().click();
+  await owner.getByText(/0 of [1-9].* goals hit/).waitFor();
+  await friend.reload();
+  await friend.getByText('Tied for first', { exact: true }).first().waitFor();
+  console.log('PASS: one-week leaderboard, repeated invitation, cross-player scoring and correction');
   await friendContext.close();
   await ownerContext.close();
 } finally {

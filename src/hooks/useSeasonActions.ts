@@ -31,7 +31,7 @@ export function useStartSeason() {
         description: gameFormat === 'solo'
           ? 'Your Solo scorecard is live now. Start scoring today.'
           : gameFormat === 'leaderboard'
-            ? 'The leaderboard opens Sunday. Everyone starts the week at zero.'
+            ? 'Scoring runs Sunday through Saturday. Open League for the current standings.'
             : 'The head-to-head schedule is set. Week 1 kicks off Sunday.',
       });
       queryClient.invalidateQueries({ queryKey: ['league-details'] });

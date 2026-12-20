@@ -414,6 +414,11 @@ export function CreateLeagueWizard({ onClose }: { onClose: () => void }) {
 
                   <div className="space-y-2">
                     <Label>Season Length</Label>
+                    <Button type="button" className="w-full" aria-pressed={formData.weeksCount === 1}
+                      variant={formData.weeksCount === 1 ? 'default' : 'outline'}
+                      onClick={() => setFormData({ ...formData, weeksCount: 1 })}>
+                      1 week · Friendly challenge
+                    </Button>
                     <div className="grid grid-cols-3 gap-2">
                       {[1, 2, 3, 4, 5, 6].map((months) => {
                         const weeks = months * 4;
@@ -425,7 +430,7 @@ export function CreateLeagueWizard({ onClose }: { onClose: () => void }) {
                         );
                       })}
                     </div>
-                    <p className="text-xs text-muted-foreground">2 months is the recommended default. You can still choose shorter or longer.</p>
+                    <p className="text-xs text-muted-foreground">{isSolo ? 'Start today and track every day.' : 'Scoring runs Sunday through Saturday. Start on Sunday to play that same day.'}</p>
                   </div>
                 </div>
 
@@ -529,7 +534,7 @@ export function CreateLeagueWizard({ onClose }: { onClose: () => void }) {
                     <Users className="w-8 h-8 text-primary" />
                   </div>
                   <h3 className="text-xl font-display font-bold">Bring in the Competition</h3>
-                  <p className="text-muted-foreground">Your scorecard is ready. Practice opens as soon as the season is scheduled, and official Week 1 starts Sunday.</p>
+                  <p className="text-muted-foreground">Send the link to your friends. Everyone needs to join before official scoring begins.</p>
                 </div>
 
                 {createdLeague?.invite_code && (
@@ -546,9 +551,8 @@ export function CreateLeagueWizard({ onClose }: { onClose: () => void }) {
                 <div className="rounded-xl bg-muted/50 p-4 text-sm">
                   <p className="font-semibold">What happens next?</p>
                   <p className="text-muted-foreground mt-1">
-                    {isLeaderboard
-                      ? 'Once at least one other player joins, schedule the season. Preseason practice opens immediately and the official leaderboard resets to zero Sunday.'
-                      : 'Once at least one opponent joins, schedule Week 1. Everyone can practice immediately; the real matchup starts Sunday and runs through Saturday.'}
+                    Once your group has joined, open League and tap {isLeaderboard ? 'Start Leaderboard' : 'Schedule Season 1'}.
+                    On Sunday, scoring starts immediately and the roster closes. On other days you can practice until Sunday.
                   </p>
                 </div>
 

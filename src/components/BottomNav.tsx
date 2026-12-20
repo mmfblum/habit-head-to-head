@@ -13,7 +13,7 @@ const baseNavItems = [
 export function BottomNav() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { data: league } = useUserPrimaryLeague();
+  const { data: league } = useUserPrimaryLeague(true);
   const isHeadToHead = league?.game_format === 'head_to_head';
   const isSolo = league?.game_format === 'solo';
   const navItems = baseNavItems.filter((item) => !item.headToHeadOnly || isHeadToHead);

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -54,6 +55,21 @@ function AuthRoute() {
   return <Navigate to={location.search ? `/${location.search}` : '/'} replace />;
 }
 
+// Opening the same invite again should take members to that league, even
+// if they had another league selected when they followed the link.
+function OpenJoinedLeague({ leagueId }: { leagueId: string }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!user) return;
+    localStorage.setItem('zrizin:selected-league:' + user.id, leagueId);
+    queryClient.setQueryData(['selected-league', user.id], leagueId);
+    void queryClient.invalidateQueries({ queryKey: ['user-league-memberships'] });
+    navigate('/league', { replace: true });
+  }, [leagueId, navigate, user]);
+  return <div role="status">Opening league…</div>;
+}
+
 function LeagueGate({ children }: { children: React.ReactNode }) {
   const { data: leagues, isLoading, isError, refetch } = useUserLeagues();
   const location = useLocation();
@@ -85,6 +101,11 @@ function LeagueGate({ children }: { children: React.ReactNode }) {
   if (!leagues || leagues.length === 0) {
     return <Onboarding />;
   }
+
+  const joined = inviteCode && leagues.find(membership =>
+    membership.leagues?.invite_code?.toUpperCase() === inviteCode.toUpperCase()
+  );
+  if (joined) return <OpenJoinedLeague leagueId={joined.league_id} />;
 
   return <>{children}{inviteCode && <JoinLeagueDialog open initialCode={inviteCode} onOpenChange={(open) => { if (!open) { const params = new URLSearchParams(location.search); params.delete('join'); navigate({ pathname: location.pathname, search: params.toString() }, { replace: true }); } }} />}</>;
 }
