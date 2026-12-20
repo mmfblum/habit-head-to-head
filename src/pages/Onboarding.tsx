@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Plus, Users, Trophy, ArrowRight } from 'lucide-react';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { MyJoinRequests } from '@/components/league/JoinRequests';
 import { JoinLeagueDialog } from '@/components/league/JoinLeagueDialog';
 
 export default function Onboarding() {
@@ -40,6 +41,7 @@ export default function Onboarding() {
         transition={{ delay: 0.1 }}
         className="w-full max-w-md space-y-4"
       >
+        <MyJoinRequests />
         <Card
           className="border-primary/30 hover:border-primary/60 cursor-pointer transition-colors group"
           role="button"

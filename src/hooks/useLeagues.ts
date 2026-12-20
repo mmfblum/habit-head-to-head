@@ -210,22 +210,27 @@ export function useJoinLeague() {
       if (!user) throw new Error('Must be logged in');
 
       const { data: leagueId, error } = await supabase.rpc(
-        'join_league_by_code' as never,
-        { _invite_code: inviteCode.trim() } as never
+        'join_league_by_code',
+        { _invite_code: inviteCode.trim() }
       );
 
-      if (error) throw error;
-      if (!leagueId) throw new Error('League join did not return a league ID');
+      if (error) throw new Error(error.message);
+      // A pending player has no access to the league until approved.
+      if (leagueId === null) return null;
 
       const { data: league, error: leagueError } = await supabase
         .from('leagues')
         .select('*')
-        .eq('id', leagueId as unknown as string)
+        .eq('id', leagueId)
         .single();
-      if (leagueError) throw leagueError;
+      if (leagueError) throw new Error(leagueError.message);
       return league;
     },
     onSuccess: async (league) => {
+      if (!league) {
+        await queryClient.invalidateQueries({ queryKey: ['join-requests', user?.id, null] });
+        return;
+      }
       if (user?.id) {
         localStorage.setItem(`zrizin:selected-league:${user.id}`, league.id);
         queryClient.setQueryData(['selected-league', user.id], league.id);

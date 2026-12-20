@@ -11,6 +11,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { getCompetitionWeekPhase, formatWeekKickoff, nextKickoff } from '@/lib/competition';
 import { Crown, ListOrdered, Trophy, Share2, Settings, Swords, Loader2, Zap, Play, Users, Clock } from 'lucide-react';
 import { CreateLeagueWizard } from '@/components/league/CreateLeagueWizard';
+import { MyJoinRequests, CommissionerRequests } from '@/components/league/JoinRequests';
+import { JoinLeagueDialog } from '@/components/league/JoinLeagueDialog';
 import { LeagueSwitcher } from '@/components/league/LeagueSwitcher';
 import { toast } from 'sonner';
 import { ManageTasksDialog } from '@/components/league/ManageTasksDialog';
@@ -35,6 +37,7 @@ export default function League() {
   const [showManageTasks, setShowManageTasks] = useState(false);
   const [showInitialSetup, setShowInitialSetup] = useState(false);
   const [showCreateLeague, setShowCreateLeague] = useState(false);
+  const [showJoinLeague, setShowJoinLeague] = useState(false);
   const startSeason = useStartSeason();
 
   const currentSeasonId = league?.current_season?.id;
@@ -97,13 +100,15 @@ export default function League() {
     : undefined;
 
   const scheduledIds = new Set(weekMatchups.flatMap((matchup) => [matchup.user1_id, matchup.user2_id]));
-  const byeMember = isHeadToHead && league.members.length > 1
-    ? league.members.find((member) => !scheduledIds.has(member.user_id))
-    : undefined;
+  const byeMembers = isHeadToHead && weekMatchups.length > 0
+    ? league.members.filter((member) => !scheduledIds.has(member.user_id))
+    : [];
 
   const kickoff = nextKickoff(league.today);
   const startsToday = kickoff.getDay() === parseISO(league.today).getDay();
-  const canInvite = !!league.invite_code && (isDraft || (isActive && league.today < currentSeason.start_date));
+  const liveSeason = isActive && league.today >= currentSeason.start_date && league.today <= currentSeason.end_date;
+  const canInvite = !isSolo && !!league.invite_code && league.members.length < league.max_members &&
+    (isDraft || (isActive && league.today <= currentSeason.end_date));
   const copyInviteCode = async () => {
     if (!league.invite_code) return;
     try {
@@ -194,13 +199,14 @@ export default function League() {
           </div>
 
           {canInvite && (
-            <div className="mt-3 flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">Invite Code:</span>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="text-xs text-muted-foreground">Invite code</span>
               <button onClick={copyInviteCode}>
                 <code className="px-2 py-1 bg-muted rounded text-xs font-mono hover:bg-muted/80 transition-colors">
                   {league.invite_code}
                 </code>
               </button>
+              {liveSeason && <span className="text-xs text-muted-foreground">Approval required</span>}
             </div>
           )}
         </div>
@@ -208,6 +214,10 @@ export default function League() {
 
       <main className="arena-content px-4 sm:px-8 py-5 space-y-6">
         <div><p className="arena-eyebrow">Every day counts</p><h2 className="font-display text-3xl font-black tracking-tight">{isSolo ? 'Your season' : 'League HQ'}</h2></div>
+        <MyJoinRequests memberships={memberships} />
+        {isAdmin && !isSolo && liveSeason && (
+          <CommissionerRequests leagueId={league.id} full={league.members.length >= league.max_members} headToHead={isHeadToHead} />
+        )}
         {isSolo && <AccountabilityShareCard leagueId={league.id} />}
         {isSolo && isActive && currentSeason && currentWeek && user?.id && (
           <SoloStatsDashboard
@@ -268,8 +278,8 @@ export default function League() {
                         : league.members.length < 2
                           ? `Your rules are set. Invite at least one ${isLeaderboard ? 'other player' : 'opponent'} before Week 1 can begin.`
                           : startsToday
-                            ? league.members.length + ' players are in. Starting today closes the roster immediately. Wait for everyone to join.'
-                            : league.members.length + ' players are in. Practice starts now. Friends can join until kickoff.'}
+                            ? league.members.length + ' players are in. Scoring starts today. Friends can still join with commissioner approval.'
+                            : league.members.length + ' players are in. Practice starts now. Friends join instantly until kickoff and need commissioner approval after that.'}
                     </p>
                     {!isSolo && <p className="text-sm font-semibold mt-2">
                       {currentSeason.weeks_count} {currentSeason.weeks_count === 1 ? 'week' : 'weeks'} · Starts {format(kickoff, 'EEE, MMM d')} · {league.timeZone.replace(/_/g, ' ')}
@@ -438,11 +448,11 @@ export default function League() {
                   </button>
                 );
               })}
-              {byeMember && (
-                <div className="p-3 text-center text-xs text-muted-foreground">
-                  {byeMember.user_id === user?.id ? 'You have' : `${byeMember.display_name} has`} the bye this week
+              {byeMembers.map(member => (
+                <div key={member.id} className="p-3 text-center text-xs text-muted-foreground">
+                  {member.user_id === user?.id ? 'You have' : `${member.display_name} has`} a bye this week
                 </div>
-              )}
+              ))}
             </div>
           </section>
         )}
@@ -527,8 +537,12 @@ export default function League() {
             </p>
           </motion.section>
         )}
+        <Button variant="outline" className="w-full" onClick={() => setShowJoinLeague(true)}>
+          <Users className="w-4 h-4" /> Join another league by code
+        </Button>
       </main>
 
+      {showJoinLeague && <JoinLeagueDialog open onOpenChange={setShowJoinLeague} />}
       {currentSeason && (
         <>
           <ManageTasksDialog

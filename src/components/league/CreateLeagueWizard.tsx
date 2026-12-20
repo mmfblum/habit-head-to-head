@@ -534,7 +534,7 @@ export function CreateLeagueWizard({ onClose }: { onClose: () => void }) {
                     <Users className="w-8 h-8 text-primary" />
                   </div>
                   <h3 className="text-xl font-display font-bold">Bring in the Competition</h3>
-                  <p className="text-muted-foreground">Send the link to your friends. Everyone needs to join before official scoring begins.</p>
+                  <p className="text-muted-foreground">Share this link anytime. After kickoff, approve new players in the League tab.</p>
                 </div>
 
                 {createdLeague?.invite_code && (
@@ -551,8 +551,8 @@ export function CreateLeagueWizard({ onClose }: { onClose: () => void }) {
                 <div className="rounded-xl bg-muted/50 p-4 text-sm">
                   <p className="font-semibold">What happens next?</p>
                   <p className="text-muted-foreground mt-1">
-                    Once your group has joined, open League and tap {isLeaderboard ? 'Start Leaderboard' : 'Schedule Season 1'}.
-                    On Sunday, scoring starts immediately and the roster closes. On other days you can practice until Sunday.
+                    Once one friend joins, open League and tap {isLeaderboard ? 'Start Leaderboard' : 'Schedule Season 1'}.
+                    On Sunday, scoring starts immediately. On other days you can practice until Sunday.
                   </p>
                 </div>
 

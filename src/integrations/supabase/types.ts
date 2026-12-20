@@ -1011,6 +1011,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      join_league_by_code: { Args: { _invite_code: string }; Returns: string | null }
+      list_league_join_requests: { Args: { _league_id?: string | null }; Returns: Json }
+      review_league_join_request: { Args: { _request_id: string; _approve: boolean }; Returns: undefined }
       apply_powerups: {
         Args: {
           _base_points: number
